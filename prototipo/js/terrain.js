@@ -7,10 +7,10 @@ import { ATMO_UNIFORMS, ATMO_GLSL } from './atmosphere.js';
 
 const N = 64;
 const LEAF = 64;
-const LEVELS = 9;            // 64 m .. 16 km
+const LEVELS = 10;           // 64 m .. 32 km
 const ROOT = LEAF * 2 ** (LEVELS - 1);
 const K = 2.6;               // a square splits when the camera is closer than K times its size
-const VIEW = 22000;          // nothing beyond this distance
+const VIEW = 22000;          // nothing beyond this distance (more when flying high)
 const MAX_TILES = 900;
 
 function makeIndex() {
@@ -289,6 +289,10 @@ export class Terrain {
 	// which squares to draw this frame; ask the workers for the missing ones
 	update(cam, frustum) {
 		this.frame++;
+		// seen from high up, the ground goes much further
+		const alt = Math.max(cam.y - (this.wl || 0), 0);
+		this.view = Math.min(Math.max(VIEW + alt * 4.5, VIEW), 75000);
+		ATMO_UNIFORMS.uView.value = this.view;
 		for (const t of this.tiles.values()) if (t.mesh) t.mesh.visible = false;
 		const ax = this.origin.x + cam.x, az = this.origin.y + cam.z;
 		const rx = Math.floor(ax / ROOT), rz = Math.floor(az / ROOT);
@@ -297,7 +301,7 @@ export class Terrain {
 		const box = new THREE.Box3();
 		const visit = (t) => {
 			const d = this._dist(t, cam);
-			if (d > VIEW) return;
+			if (d > this.view) return;
 			if (t.level > 0 && d < t.size * K) {
 				let ok = true;
 				const kids = [];

@@ -162,7 +162,7 @@ async function start() {
 	ATMO_UNIFORMS.uFogD.value = +P.fog * 0.0055;
 
 	const scene = new THREE.Scene();
-	const camera = new THREE.PerspectiveCamera(62, 16 / 9, 1.5, 60000);
+	const camera = new THREE.PerspectiveCamera(62, 16 / 9, 1.5, 160000);
 	const sky = makeSky();
 	scene.add(sky);
 	const sunLight = new THREE.DirectionalLight(0xffffff, 2.2);
@@ -355,6 +355,12 @@ async function start() {
 			terrain.setOrigin(origin);
 			clouds.shifted(dx, dz);
 			chase.step(0, flight, H, origin);
+		}
+		// the near plane moves out when flying high (more depth precision far away)
+		const nearW = Math.min(Math.max((camera.position.y - wl) * 0.0012, 1.0), 12.0);
+		if (Math.abs(nearW - camera.near) > camera.near * 0.15) {
+			camera.near = nearW;
+			camera.updateProjectionMatrix();
 		}
 		camera.updateMatrixWorld();
 		ATMO_UNIFORMS.uCam.value.copy(camera.position);

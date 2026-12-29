@@ -128,7 +128,7 @@ export class Water {
 					gl_FragColor = vec4(lit, 1.0);
 				}`,
 		});
-		this.mesh = new THREE.Mesh(new THREE.PlaneGeometry(60000, 60000, 1, 1).rotateX(-Math.PI / 2), this.mat);
+		this.mesh = new THREE.Mesh(new THREE.PlaneGeometry(200000, 200000, 1, 1).rotateX(-Math.PI / 2), this.mat);
 		this.mesh.position.y = wl;
 		this.mesh.frustumCulled = false;
 		this.mesh.layers.set(1);    // drawn in a second step, after the ground (main.js)

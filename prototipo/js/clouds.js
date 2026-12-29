@@ -96,7 +96,9 @@ layout(location = 1) out vec4 oDist;
 
 float cover(vec2 pa) {
 	vec2 uv = (pa + uWind - uCloudMapC.xy) / uCloudMapC.z + 0.5;
-	return texture(uCloudMap, uv).r;
+	// outside the map there are no clouds (its edge must not be stretched to the horizon)
+	float inside = smoothstep(0.0, 0.04, min(min(uv.x, uv.y), min(1.0 - uv.x, 1.0 - uv.y)));
+	return texture(uCloudMap, uv).r * inside;
 }
 
 // density 0..1 at an absolute point; fine adds small billows (near the camera)
@@ -132,9 +134,9 @@ void main() {
 	if (abs(dir.y) > 1e-4) {
 		float ta = (uBase - ro.y) / dir.y, tb = (uTop - ro.y) / dir.y;
 		t0 = max(min(ta, tb), 0.0);
-		t1 = min(max(ta, tb), 40000.0);
+		t1 = min(max(ta, tb), 34000.0);
 	} else if (ro.y > uBase && ro.y < uTop) {
-		t1 = 40000.0;
+		t1 = 34000.0;
 	}
 	t1 = min(t1, sceneD);
 	vec3 col = vec3(0.0);
@@ -192,7 +194,7 @@ void main() {
 	// far clouds sink into the haze
 	vec3 rel = dir * dist;
 	if (a > 1e-3) col = applyFog(col / a, rel, dist) * a;
-	float far = 1.0 - smoothstep(18000.0, 38000.0, dist);
+	float far = 1.0 - smoothstep(16000.0, 32000.0, dist);
 	col *= far;
 	a *= far;
 	vec4 cur = vec4(col, a);
@@ -221,10 +223,10 @@ export class Clouds {
 		this.base = 1400;
 		this.top = this.base + 1180;
 		// cover map
-		this.covRT = new THREE.WebGLRenderTarget(512, 512, { type: THREE.HalfFloatType, depthBuffer: false });
+		this.covRT = new THREE.WebGLRenderTarget(1024, 1024, { type: THREE.HalfFloatType, depthBuffer: false });
 		this.covRT.texture.minFilter = this.covRT.texture.magFilter = THREE.LinearFilter;
 		this.covMat = new THREE.ShaderMaterial({
-			uniforms: { uC: { value: new THREE.Vector2() }, uSpan: { value: 40000 }, uSeed: { value: new THREE.Vector2(Math.random() * 5000, Math.random() * 5000) } },
+			uniforms: { uC: { value: new THREE.Vector2() }, uSpan: { value: 80000 }, uSeed: { value: new THREE.Vector2(Math.random() * 5000, Math.random() * 5000) } },
 			vertexShader: 'varying vec2 vUv; void main(){ vUv = position.xy * 0.5 + 0.5; gl_Position = vec4(position.xy, 0.0, 1.0); }',
 			fragmentShader: COVER_FRAG,
 			depthTest: false,
@@ -291,14 +293,14 @@ export class Clouds {
 
 	// the cover map: drawn again around the camera when it has moved far
 	updateCover(ax, az) {
-		if (Math.hypot(ax - this.covC.x, az - this.covC.y) < 8000) return;
+		if (Math.hypot(ax - this.covC.x, az - this.covC.y) < 10000) return;
 		this.covC.set(Math.round(ax), Math.round(az));
 		this.covMat.uniforms.uC.value.copy(this.covC);
 		const old = this.r.getRenderTarget();
 		this.r.setRenderTarget(this.covRT);
 		this.r.render(this.covScene, this.ocam);
 		this.r.setRenderTarget(old);
-		ATMO_UNIFORMS.uCloudMapC.value.set(this.covC.x, this.covC.y, 40000);
+		ATMO_UNIFORMS.uCloudMapC.value.set(this.covC.x, this.covC.y, 80000);
 	}
 
 	render(camera, depthTex, w, h) {

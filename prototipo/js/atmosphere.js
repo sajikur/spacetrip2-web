@@ -17,6 +17,7 @@ export const ATMO_UNIFORMS = {
 	uCloudMapC: { value: new THREE.Vector3(0, 0, 40000) }, // centre x, z and span of that map
 	uCloudCov: { value: 0.45 },
 	uWind: { value: new THREE.Vector2() },
+	uView: { value: 22000 },        // how far the ground is drawn: it fades into the sky before
 };
 
 export const ATMO_GLSL = /* glsl */ `
@@ -34,6 +35,7 @@ uniform sampler2D uCloudMap;
 uniform vec3 uCloudMapC;
 uniform float uCloudCov;
 uniform vec2 uWind;
+uniform float uView;
 
 float hgPhase(float c, float g) {
 	float g2 = g * g;
@@ -82,6 +84,8 @@ vec3 applyFog(vec3 col, vec3 rel, float dist) {
 	float a = exp(-max(h0, -200.0) * k);
 	float od = abs(dh) > 1.0 ? a * (1.0 - exp(-dh * k)) / (dh * k) : a;
 	float f = 1.0 - exp(-uFogD * dist * od);
+	// the edge of what is drawn melts into the sky
+	f = max(f, smoothstep(uView * 0.6, uView * 0.95, dist));
 	vec3 fd = vec3(dir.x, max(dir.y, -0.02) * 0.6, dir.z);
 	vec3 fc = skyColor(fd / max(length(fd), 1e-4));
 	return mix(col, fc, clamp(f, 0.0, 1.0));
@@ -92,7 +96,7 @@ float cloudShadow(vec2 pa, float y) {
 	if (uCloudCov < 0.01 || uSun.y < 0.05) return 0.0;
 	vec2 q = pa + uSun.xz / uSun.y * max(1600.0 - y, 0.0) + uWind;
 	vec2 uv = (q - uCloudMapC.xy) / uCloudMapC.z + 0.5;
-	float c = texture(uCloudMap, uv).r;
+	float c = texture(uCloudMap, uv).r * smoothstep(0.0, 0.04, min(min(uv.x, uv.y), min(1.0 - uv.x, 1.0 - uv.y)));
 	return smoothstep(0.35, 0.65, c) * 0.75;
 }
 `;
