@@ -1,0 +1,1505 @@
+[
+ {
+  "id": "verde",
+  "farm": 1.0,
+  "label": "Foreste, mari e laghi",
+  "amp": 5,
+  "freq": 0.085,
+  "ridge": 0.25,
+  "warp": 0.6,
+  "water": 0,
+  "terr": 0,
+  "snow": 0.62,
+  "gas": 0,
+  "fog": 0.012,
+  "clouds": 0.45,
+  "lava": 0,
+  "ring": 0,
+  "twoSuns": 0,
+  "aurora": 0,
+  "biolum": 0,
+  "ice": 0,
+  "mist": 0.35,
+  "col": {
+   "water": "#0a4a9a",
+   "shal": "#1c9fc0",
+   "sand": "#d8c79a",
+   "low": "#3f6b2a",
+   "rock": "#6f6558",
+   "high": "#7c7a52",
+   "snow": "#f2f5f8",
+   "skyZ": "#2f74d0",
+   "skyH": "#a9cdef"
+  },
+  "root": 110,
+  "minor": 0,
+  "bird": "#1d2226",
+  "wisp": "#c8ff9a",
+  "cdeg": 0.3,
+  "crater": 0,
+  "cfreq": 0.05,
+  "dunes": 0,
+  "lineae": 0,
+  "atm": 1,
+  "sunS": 1,
+  "calm": 0,
+  "rim": 0,
+  "soft": 0,
+  "sunI": 1,
+  "sunset": [
+   1,
+   0.4,
+   0.15
+  ],
+  "body": null,
+  "fx": null,
+  "real": 0,
+  "poiw": [
+   [
+    1,
+    2
+   ],
+   [
+    0,
+    1
+   ],
+   [
+    2,
+    1
+   ],
+   [
+    3,
+    1
+   ],
+   [
+    4,
+    1
+   ],
+   [
+    5,
+    1
+   ],
+   [
+    9,
+    1
+   ],
+   [
+    10,
+    1
+   ]
+  ],
+  "glow": 0,
+  "big": 0,
+  "ero": 1.0,
+  "valley": 1.0
+ },
+ {
+  "id": "monti",
+  "farm": 0.65,
+  "label": "Montuoso",
+  "amp": 8,
+  "freq": 0.07,
+  "ridge": 0.85,
+  "warp": 0.4,
+  "water": -0.25,
+  "terr": 0,
+  "snow": 0.45,
+  "gas": 0,
+  "fog": 0.01,
+  "clouds": 0.35,
+  "lava": 0,
+  "ring": 0,
+  "twoSuns": 0,
+  "aurora": 0,
+  "biolum": 0,
+  "ice": 0,
+  "mist": 0.45,
+  "col": {
+   "water": "#0c4c86",
+   "shal": "#2aa6b4",
+   "sand": "#9b8f78",
+   "low": "#4d6136",
+   "rock": "#5e5a57",
+   "high": "#8a8580",
+   "snow": "#f4f7fb",
+   "skyZ": "#3069c4",
+   "skyH": "#bdd5ec"
+  },
+  "root": 98,
+  "minor": 0,
+  "bird": "#24282c",
+  "wisp": "#c8ff9a",
+  "cdeg": 0.3,
+  "crater": 0,
+  "cfreq": 0.05,
+  "dunes": 0,
+  "lineae": 0,
+  "atm": 1,
+  "sunS": 1,
+  "calm": 0,
+  "rim": 0,
+  "soft": 0,
+  "sunI": 1,
+  "sunset": [
+   1,
+   0.4,
+   0.15
+  ],
+  "body": null,
+  "fx": null,
+  "real": 0,
+  "poiw": [
+   [
+    0,
+    2
+   ],
+   [
+    1,
+    2
+   ],
+   [
+    3,
+    1
+   ],
+   [
+    5,
+    1
+   ],
+   [
+    4,
+    1
+   ],
+   [
+    9,
+    1
+   ],
+   [
+    10,
+    1
+   ]
+  ],
+  "glow": 0,
+  "big": 0,
+  "ero": 1.2,
+  "valley": 1.0
+ },
+ {
+  "id": "oceano",
+  "farm": 0.75,
+  "label": "Oceanico",
+  "amp": 4,
+  "freq": 0.09,
+  "ridge": 0.2,
+  "warp": 0.8,
+  "water": 0.18,
+  "terr": 0,
+  "snow": 2,
+  "gas": 0,
+  "fog": 0.011,
+  "clouds": 0.5,
+  "lava": 0,
+  "ring": 0,
+  "twoSuns": 0,
+  "aurora": 0,
+  "biolum": 0,
+  "ice": 0,
+  "mist": 0.2,
+  "col": {
+   "water": "#0450b4",
+   "shal": "#14c2cf",
+   "sand": "#efe0b0",
+   "low": "#4f8a3a",
+   "rock": "#7d705e",
+   "high": "#6a8a4a",
+   "snow": "#ffffff",
+   "skyZ": "#2a7fd8",
+   "skyH": "#b9dbf3"
+  },
+  "root": 130.8,
+  "minor": 0,
+  "bird": "#f5f5f0",
+  "wisp": "#9ff5ff",
+  "cdeg": 0.3,
+  "crater": 0,
+  "cfreq": 0.05,
+  "dunes": 0,
+  "lineae": 0,
+  "atm": 1,
+  "sunS": 1,
+  "calm": 0,
+  "rim": 0,
+  "soft": 0,
+  "sunI": 1,
+  "sunset": [
+   1,
+   0.4,
+   0.15
+  ],
+  "body": null,
+  "fx": null,
+  "real": 0,
+  "poiw": [
+   [
+    1,
+    2
+   ],
+   [
+    0,
+    1
+   ],
+   [
+    4,
+    1
+   ],
+   [
+    5,
+    1
+   ],
+   [
+    9,
+    2
+   ]
+  ],
+  "glow": 0,
+  "big": 0,
+  "ero": 0.9,
+  "valley": 1.0
+ },
+ {
+  "id": "vulcano",
+  "label": "Vulcanico",
+  "amp": 6,
+  "freq": 0.08,
+  "ridge": 0.9,
+  "warp": 0.5,
+  "water": -0.05,
+  "terr": 0,
+  "snow": 2,
+  "gas": 0,
+  "fog": 0.02,
+  "clouds": 0.6,
+  "lava": 1,
+  "ring": 0,
+  "twoSuns": 0,
+  "aurora": 0,
+  "biolum": 0,
+  "ice": 0,
+  "mist": 0.3,
+  "col": {
+   "water": "#ff5a14",
+   "shal": "#ff8a3a",
+   "sand": "#2a2422",
+   "low": "#2b2523",
+   "rock": "#3a3330",
+   "high": "#4a403a",
+   "snow": "#ffffff",
+   "skyZ": "#3a1e1e",
+   "skyH": "#b0583a"
+  },
+  "root": 87.3,
+  "minor": 1,
+  "bird": "#ffa14a",
+  "wisp": "#ff8a3a",
+  "glow": 1,
+  "cdeg": 0.3,
+  "crater": 0,
+  "cfreq": 0.05,
+  "dunes": 0,
+  "lineae": 0,
+  "atm": 1,
+  "sunS": 1,
+  "calm": 0,
+  "rim": 0,
+  "soft": 0,
+  "sunI": 1,
+  "sunset": [
+   1,
+   0.4,
+   0.15
+  ],
+  "body": null,
+  "fx": null,
+  "real": 0,
+  "poiw": [
+   [
+    0,
+    2
+   ],
+   [
+    3,
+    2
+   ],
+   [
+    5,
+    2
+   ],
+   [
+    2,
+    1
+   ],
+   [
+    10,
+    1
+   ]
+  ],
+  "big": 0,
+  "ero": 0.8,
+  "valley": 1.0
+ },
+ {
+  "id": "deserto",
+  "label": "Desertico",
+  "amp": 5.5,
+  "freq": 0.075,
+  "ridge": 0.5,
+  "warp": 0.9,
+  "water": -2,
+  "terr": 7,
+  "snow": 2,
+  "gas": 0,
+  "fog": 0.0065,
+  "clouds": 0.1,
+  "lava": 0,
+  "ring": 0,
+  "twoSuns": 1,
+  "aurora": 0,
+  "biolum": 0,
+  "ice": 0,
+  "mist": 0.05,
+  "col": {
+   "water": "#0a5aa8",
+   "shal": "#2bb0c0",
+   "sand": "#e4b880",
+   "low": "#d39a62",
+   "rock": "#b8643c",
+   "high": "#e8c090",
+   "snow": "#ffffff",
+   "skyZ": "#5c8fc8",
+   "skyH": "#f0d6b0"
+  },
+  "root": 123.5,
+  "minor": 1,
+  "bird": "#3b2b20",
+  "wisp": "#ffe28a",
+  "cdeg": 0.3,
+  "crater": 0,
+  "cfreq": 0.05,
+  "dunes": 0,
+  "lineae": 0,
+  "atm": 1,
+  "sunS": 1,
+  "calm": 0,
+  "rim": 0,
+  "soft": 0,
+  "sunI": 1,
+  "sunset": [
+   1,
+   0.4,
+   0.15
+  ],
+  "body": null,
+  "fx": null,
+  "real": 0,
+  "poiw": [
+   [
+    2,
+    3
+   ],
+   [
+    1,
+    2
+   ],
+   [
+    5,
+    1
+   ],
+   [
+    0,
+    1
+   ],
+   [
+    3,
+    1
+   ],
+   [
+    9,
+    1
+   ],
+   [
+    10,
+    1
+   ]
+  ],
+  "glow": 0,
+  "big": 0,
+  "ero": 0.6,
+  "valley": 1.0
+ },
+ {
+  "id": "ghiaccio",
+  "label": "Glaciale",
+  "amp": 5,
+  "freq": 0.08,
+  "ridge": 0.6,
+  "warp": 0.5,
+  "water": 0.02,
+  "terr": 0,
+  "snow": 0.05,
+  "gas": 0,
+  "fog": 0.014,
+  "clouds": 0.5,
+  "lava": 0,
+  "ring": 0,
+  "twoSuns": 0,
+  "aurora": 1,
+  "biolum": 0,
+  "ice": 1,
+  "mist": 0.3,
+  "col": {
+   "water": "#7fb8e0",
+   "shal": "#a8dcef",
+   "sand": "#cfdbe6",
+   "low": "#b9cad8",
+   "rock": "#5d6b78",
+   "high": "#e6eef5",
+   "snow": "#f6fbff",
+   "skyZ": "#4a78b0",
+   "skyH": "#dfe9f2"
+  },
+  "root": 146.8,
+  "minor": 0,
+  "bird": "#e9eef4",
+  "wisp": "#a0ffd0",
+  "cdeg": 0.3,
+  "crater": 0,
+  "cfreq": 0.05,
+  "dunes": 0,
+  "lineae": 0,
+  "atm": 1,
+  "sunS": 1,
+  "calm": 0,
+  "rim": 0,
+  "soft": 0,
+  "sunI": 1,
+  "sunset": [
+   1,
+   0.4,
+   0.15
+  ],
+  "body": null,
+  "fx": null,
+  "real": 0,
+  "poiw": [
+   [
+    10,
+    3
+   ],
+   [
+    0,
+    1
+   ],
+   [
+    5,
+    2
+   ],
+   [
+    3,
+    1
+   ],
+   [
+    1,
+    1
+   ]
+  ],
+  "glow": 0,
+  "big": 0,
+  "ero": 0.7,
+  "valley": 1.0
+ },
+ {
+  "id": "gas",
+  "label": "Gigante gassoso",
+  "amp": 1.6,
+  "freq": 0.05,
+  "ridge": 0,
+  "warp": 1.6,
+  "water": -5,
+  "terr": 0,
+  "snow": 2,
+  "gas": 1,
+  "fog": 0.03,
+  "clouds": 0.7,
+  "lava": 0,
+  "ring": 1,
+  "twoSuns": 0,
+  "aurora": 0,
+  "biolum": 0,
+  "ice": 0,
+  "mist": 0,
+  "col": {
+   "water": "#000000",
+   "shal": "#000000",
+   "sand": "#e8c99a",
+   "low": "#c7884e",
+   "rock": "#f0e2c8",
+   "high": "#9c5a36",
+   "snow": "#ffffff",
+   "skyZ": "#4a3a5c",
+   "skyH": "#e0b890"
+  },
+  "root": 73.4,
+  "minor": 1,
+  "bird": "#9fd4ff",
+  "wisp": "#ffb3e0",
+  "cdeg": 0.3,
+  "crater": 0,
+  "cfreq": 0.05,
+  "dunes": 0,
+  "lineae": 0,
+  "atm": 1,
+  "sunS": 1,
+  "calm": 0,
+  "rim": 0,
+  "soft": 0,
+  "sunI": 1,
+  "sunset": [
+   1,
+   0.4,
+   0.15
+  ],
+  "body": null,
+  "fx": null,
+  "real": 0,
+  "poiw": null,
+  "glow": 0,
+  "big": 0,
+  "ero": 0.0,
+  "valley": 0.0
+ },
+ {
+  "id": "alieno",
+  "label": "Alieno",
+  "amp": 5,
+  "freq": 0.09,
+  "ridge": 0.4,
+  "warp": 1,
+  "water": 0.05,
+  "terr": 0,
+  "snow": 0.7,
+  "gas": 0,
+  "fog": 0.013,
+  "clouds": 0.4,
+  "lava": 0,
+  "ring": 1,
+  "twoSuns": 0,
+  "aurora": 0,
+  "biolum": 1,
+  "ice": 0,
+  "mist": 0.4,
+  "col": {
+   "water": "#0b5fb0",
+   "shal": "#18b8c8",
+   "sand": "#c9b8e0",
+   "low": "#5a2e78",
+   "rock": "#3c3550",
+   "high": "#8a4a9a",
+   "snow": "#e8f0ff",
+   "skyZ": "#3a2e7a",
+   "skyH": "#e0a8c8"
+  },
+  "root": 116.5,
+  "minor": 1,
+  "bird": "#ff7ad9",
+  "wisp": "#7ff7e8",
+  "glow": 1,
+  "big": 1,
+  "cdeg": 0.3,
+  "crater": 0,
+  "cfreq": 0.05,
+  "dunes": 0,
+  "lineae": 0,
+  "atm": 1,
+  "sunS": 1,
+  "calm": 0,
+  "rim": 0,
+  "soft": 0,
+  "sunI": 1,
+  "sunset": [
+   1,
+   0.4,
+   0.15
+  ],
+  "body": null,
+  "fx": null,
+  "real": 0,
+  "poiw": [
+   [
+    9,
+    2
+   ],
+   [
+    3,
+    2
+   ],
+   [
+    0,
+    1
+   ],
+   [
+    4,
+    1
+   ]
+  ],
+  "ero": 0.8,
+  "valley": 1.0
+ },
+ {
+  "id": "luna",
+  "cdeg": 0.15,
+  "name": "Luna",
+  "label": "Satellite della Terra",
+  "amp": 2.2,
+  "freq": 0.045,
+  "ridge": 0.2,
+  "warp": 0.4,
+  "water": -9,
+  "snow": 2,
+  "fog": 0.0015,
+  "crater": 1,
+  "cfreq": 0.035,
+  "rim": 0.35,
+  "atm": 0,
+  "sunS": 1,
+  "sunI": 1.1,
+  "col": {
+   "water": "#000000",
+   "shal": "#000000",
+   "low": "#8d8a84",
+   "high": "#4c4a47",
+   "rock": "#6c6964",
+   "sand": "#a6a39c",
+   "snow": "#cfccc5",
+   "skyZ": "#000000",
+   "skyH": "#030406"
+  },
+  "body": {
+   "t": 1,
+   "el": 20,
+   "az": 40,
+   "r": 0.06,
+   "vis": 1
+  },
+  "poiw": [
+   [
+    7,
+    3
+   ],
+   [
+    8,
+    2
+   ],
+   [
+    0,
+    1
+   ],
+   [
+    10,
+    1
+   ]
+  ],
+  "root": 98,
+  "minor": 0,
+  "lab": [
+   "Mari di basalto",
+   "Pianure craterizzate",
+   "Altopiani lunari",
+   ""
+  ],
+  "facts": [
+   "Gravità 0,17 g · nessuna atmosfera",
+   "Da qui la Terra resta quasi ferma nello stesso punto del cielo",
+   "Il giorno lunare dura circa 29 giorni terrestri"
+  ],
+  "real": 1,
+  "wisp": "#ffffff",
+  "bird": "#ffffff",
+  "terr": 0,
+  "gas": 0,
+  "clouds": 0,
+  "lava": 0,
+  "ring": 0,
+  "twoSuns": 0,
+  "aurora": 0,
+  "biolum": 0,
+  "ice": 0,
+  "mist": 0,
+  "dunes": 0,
+  "lineae": 0,
+  "calm": 0,
+  "soft": 0,
+  "sunset": [
+   1,
+   0.4,
+   0.15
+  ],
+  "fx": null,
+  "glow": 0,
+  "big": 0,
+  "ero": 0,
+  "valley": 1.0
+ },
+ {
+  "id": "mercurio",
+  "cdeg": 0.1,
+  "name": "Mercurio",
+  "label": "Pianeta roccioso",
+  "amp": 2.4,
+  "freq": 0.05,
+  "ridge": 0.3,
+  "warp": 0.4,
+  "water": -9,
+  "snow": 2,
+  "fog": 0.0015,
+  "crater": 1.2,
+  "cfreq": 0.045,
+  "rim": 0.3,
+  "atm": 0,
+  "sunS": 2.6,
+  "sunI": 1.35,
+  "col": {
+   "water": "#000000",
+   "shal": "#000000",
+   "low": "#7f776d",
+   "high": "#5e5750",
+   "rock": "#6a635b",
+   "sand": "#958c80",
+   "snow": "#bdb5a9",
+   "skyZ": "#000000",
+   "skyH": "#030303"
+  },
+  "poiw": [
+   [
+    7,
+    2
+   ],
+   [
+    0,
+    1
+   ]
+  ],
+  "root": 87.3,
+  "minor": 1,
+  "lab": [
+   "Pianure lisce",
+   "Pianure craterizzate",
+   "Scarpate e crateri giganti",
+   ""
+  ],
+  "facts": [
+   "Gravità 0,38 g · da −173 a 427 °C",
+   "Il Sole appare quasi tre volte più grande che dalla Terra"
+  ],
+  "real": 1,
+  "wisp": "#ffffff",
+  "bird": "#ffffff",
+  "terr": 0,
+  "gas": 0,
+  "clouds": 0,
+  "lava": 0,
+  "ring": 0,
+  "twoSuns": 0,
+  "aurora": 0,
+  "biolum": 0,
+  "ice": 0,
+  "mist": 0,
+  "dunes": 0,
+  "lineae": 0,
+  "calm": 0,
+  "soft": 0,
+  "sunset": [
+   1,
+   0.4,
+   0.15
+  ],
+  "body": null,
+  "fx": null,
+  "glow": 0,
+  "big": 0,
+  "ero": 0,
+  "valley": 1.0
+ },
+ {
+  "id": "venere",
+  "cdeg": 0.6,
+  "name": "Venere",
+  "label": "Pianeta roccioso",
+  "amp": 2.6,
+  "freq": 0.04,
+  "ridge": 0.35,
+  "warp": 0.7,
+  "water": -9,
+  "snow": 2,
+  "fog": 0.032,
+  "clouds": 1,
+  "crater": 0.15,
+  "cfreq": 0.03,
+  "atm": 1,
+  "sunS": 0,
+  "sunI": 0.55,
+  "soft": 1,
+  "sunset": [
+   1,
+   0.55,
+   0.2
+  ],
+  "col": {
+   "water": "#000000",
+   "shal": "#000000",
+   "low": "#6e5236",
+   "high": "#4d3926",
+   "rock": "#5c452f",
+   "sand": "#80643f",
+   "snow": "#a08060",
+   "skyZ": "#c08030",
+   "skyH": "#e8b45c"
+  },
+  "poiw": [
+   [
+    7,
+    1
+   ]
+  ],
+  "root": 73.4,
+  "minor": 1,
+  "lab": [
+   "Pianure laviche",
+   "Colate di basalto",
+   "Vulcani a scudo",
+   ""
+  ],
+  "facts": [
+   "Gravità 0,90 g · 464 °C in superficie",
+   "La pressione al suolo è circa 90 volte quella terrestre",
+   "Le nubi di acido solforico nascondono il Sole"
+  ],
+  "real": 1,
+  "wisp": "#ffffff",
+  "bird": "#ffffff",
+  "terr": 0,
+  "gas": 0,
+  "lava": 0,
+  "ring": 0,
+  "twoSuns": 0,
+  "aurora": 0,
+  "biolum": 0,
+  "ice": 0,
+  "mist": 0,
+  "dunes": 0,
+  "lineae": 0,
+  "calm": 0,
+  "rim": 0,
+  "body": null,
+  "fx": null,
+  "glow": 0,
+  "big": 0,
+  "ero": 0.25,
+  "valley": 1.0
+ },
+ {
+  "id": "marte",
+  "cdeg": 0.6,
+  "name": "Marte",
+  "label": "Pianeta roccioso",
+  "amp": 5,
+  "freq": 0.055,
+  "ridge": 0.55,
+  "warp": 0.8,
+  "water": -9,
+  "snow": 0.82,
+  "fog": 0.009,
+  "clouds": 0,
+  "crater": 0.6,
+  "cfreq": 0.04,
+  "dunes": 0.6,
+  "atm": 0.45,
+  "sunS": 0.7,
+  "sunI": 0.95,
+  "sunset": [
+   0.35,
+   0.55,
+   1
+  ],
+  "col": {
+   "water": "#000000",
+   "shal": "#000000",
+   "low": "#a4552e",
+   "high": "#6a3822",
+   "rock": "#7c4a30",
+   "sand": "#c47c4a",
+   "snow": "#ece4da",
+   "skyZ": "#9c6c4c",
+   "skyH": "#dcaa7c"
+  },
+  "body": {
+   "t": 5,
+   "el": 24,
+   "az": 250,
+   "r": 0.012,
+   "vis": 0.8
+  },
+  "poiw": [
+   [
+    8,
+    4
+   ],
+   [
+    7,
+    2
+   ],
+   [
+    10,
+    1
+   ]
+  ],
+  "fx": "devil",
+  "root": 110,
+  "minor": 1,
+  "lab": [
+   "Campi di dune",
+   "Pianure rossastre",
+   "Altopiani e canyon",
+   ""
+  ],
+  "facts": [
+   "Gravità 0,38 g · in media circa −60 °C",
+   "Di giorno il cielo è color caramello, al tramonto diventa azzurro",
+   "I diavoli di sabbia possono alzarsi per chilometri"
+  ],
+  "real": 1,
+  "wisp": "#ffffff",
+  "bird": "#ffffff",
+  "terr": 0,
+  "gas": 0,
+  "lava": 0,
+  "ring": 0,
+  "twoSuns": 0,
+  "aurora": 0,
+  "biolum": 0,
+  "ice": 0,
+  "mist": 0,
+  "lineae": 0,
+  "calm": 0,
+  "rim": 0,
+  "soft": 0,
+  "glow": 0,
+  "big": 0,
+  "ero": 0.5,
+  "valley": 1.0
+ },
+ {
+  "id": "io",
+  "name": "Io",
+  "label": "Luna di Giove",
+  "amp": 2.6,
+  "freq": 0.05,
+  "ridge": 0.65,
+  "warp": 0.6,
+  "water": -9,
+  "snow": 2,
+  "fog": 0.0015,
+  "lava": 1,
+  "atm": 0,
+  "sunS": 0.45,
+  "sunI": 0.85,
+  "col": {
+   "water": "#000000",
+   "shal": "#000000",
+   "low": "#dcc24a",
+   "high": "#c4702a",
+   "rock": "#3a2618",
+   "sand": "#efe6b0",
+   "snow": "#f4efd0",
+   "skyZ": "#000000",
+   "skyH": "#030303"
+  },
+  "body": {
+   "t": 2,
+   "el": 24,
+   "az": 200,
+   "r": 0.17,
+   "vis": 1
+  },
+  "poiw": [
+   [
+    7,
+    1
+   ]
+  ],
+  "fx": "plume",
+  "root": 82.4,
+  "minor": 1,
+  "lab": [
+   "Pianure di zolfo",
+   "Colate e caldere",
+   "Montagne isolate",
+   ""
+  ],
+  "facts": [
+   "Gravità 0,18 g · il corpo più vulcanico del Sistema solare",
+   "I pennacchi di zolfo salgono fino a centinaia di chilometri",
+   "Giove occupa circa 19° del cielo"
+  ],
+  "real": 1,
+  "wisp": "#ffffff",
+  "bird": "#ffffff",
+  "cdeg": 0.3,
+  "terr": 0,
+  "gas": 0,
+  "clouds": 0,
+  "ring": 0,
+  "twoSuns": 0,
+  "aurora": 0,
+  "biolum": 0,
+  "ice": 0,
+  "mist": 0,
+  "crater": 0,
+  "cfreq": 0.05,
+  "dunes": 0,
+  "lineae": 0,
+  "calm": 0,
+  "rim": 0,
+  "soft": 0,
+  "sunset": [
+   1,
+   0.4,
+   0.15
+  ],
+  "glow": 0,
+  "big": 0,
+  "ero": 0,
+  "valley": 1.0
+ },
+ {
+  "id": "europa",
+  "cdeg": 0.3,
+  "name": "Europa",
+  "label": "Luna di Giove",
+  "amp": 1.2,
+  "freq": 0.05,
+  "ridge": 0.7,
+  "warp": 0.3,
+  "water": -9,
+  "snow": 2,
+  "fog": 0.0015,
+  "crater": 0.2,
+  "cfreq": 0.03,
+  "rim": 0.1,
+  "lineae": 1,
+  "atm": 0,
+  "sunS": 0.45,
+  "sunI": 0.85,
+  "col": {
+   "water": "#000000",
+   "shal": "#000000",
+   "low": "#e2d9c6",
+   "high": "#ae8a68",
+   "rock": "#8c4c30",
+   "sand": "#f2ece2",
+   "snow": "#ffffff",
+   "skyZ": "#000000",
+   "skyH": "#030303"
+  },
+  "body": {
+   "t": 2,
+   "el": 19,
+   "az": 120,
+   "r": 0.1,
+   "vis": 1
+  },
+  "poiw": [
+   [
+    7,
+    2
+   ],
+   [
+    0,
+    1
+   ]
+  ],
+  "fx": "geyser",
+  "root": 146.8,
+  "minor": 0,
+  "lab": [
+   "Ghiaccio solcato da fratture",
+   "Terreni caotici",
+   "Creste di ghiaccio",
+   ""
+  ],
+  "facts": [
+   "Gravità 0,13 g · circa −160 °C",
+   "Sotto il ghiaccio c'è probabilmente un oceano di acqua salata",
+   "Le linee rossastre sono fratture nel ghiaccio"
+  ],
+  "real": 1,
+  "wisp": "#ffffff",
+  "bird": "#ffffff",
+  "terr": 0,
+  "gas": 0,
+  "clouds": 0,
+  "lava": 0,
+  "ring": 0,
+  "twoSuns": 0,
+  "aurora": 0,
+  "biolum": 0,
+  "ice": 0,
+  "mist": 0,
+  "dunes": 0,
+  "calm": 0,
+  "soft": 0,
+  "sunset": [
+   1,
+   0.4,
+   0.15
+  ],
+  "glow": 0,
+  "big": 0,
+  "ero": 0,
+  "valley": 1.0
+ },
+ {
+  "id": "callisto",
+  "cdeg": 0.5,
+  "name": "Callisto",
+  "label": "Luna di Giove",
+  "amp": 2,
+  "freq": 0.05,
+  "ridge": 0.3,
+  "warp": 0.4,
+  "water": -9,
+  "snow": 2,
+  "fog": 0.0015,
+  "crater": 1.3,
+  "cfreq": 0.05,
+  "rim": 0.7,
+  "atm": 0,
+  "sunS": 0.45,
+  "sunI": 0.85,
+  "col": {
+   "water": "#000000",
+   "shal": "#000000",
+   "low": "#5c5046",
+   "high": "#463d35",
+   "rock": "#3c3530",
+   "sand": "#6c6056",
+   "snow": "#ece8e2",
+   "skyZ": "#000000",
+   "skyH": "#030303"
+  },
+  "body": {
+   "t": 2,
+   "el": 15,
+   "az": 300,
+   "r": 0.06,
+   "vis": 1
+  },
+  "poiw": [
+   [
+    7,
+    2
+   ],
+   [
+    0,
+    1
+   ]
+  ],
+  "root": 92.5,
+  "minor": 1,
+  "lab": [
+   "Pianure scure",
+   "Crateri su crateri",
+   "Bacini da impatto",
+   ""
+  ],
+  "facts": [
+   "Gravità 0,13 g · circa −139 °C",
+   "Una delle superfici più craterizzate del Sistema solare"
+  ],
+  "real": 1,
+  "wisp": "#ffffff",
+  "bird": "#ffffff",
+  "terr": 0,
+  "gas": 0,
+  "clouds": 0,
+  "lava": 0,
+  "ring": 0,
+  "twoSuns": 0,
+  "aurora": 0,
+  "biolum": 0,
+  "ice": 0,
+  "mist": 0,
+  "dunes": 0,
+  "lineae": 0,
+  "calm": 0,
+  "soft": 0,
+  "sunset": [
+   1,
+   0.4,
+   0.15
+  ],
+  "fx": null,
+  "glow": 0,
+  "big": 0,
+  "ero": 0,
+  "valley": 1.0
+ },
+ {
+  "id": "titano",
+  "name": "Titano",
+  "label": "Luna di Saturno",
+  "amp": 3.4,
+  "freq": 0.05,
+  "ridge": 0.45,
+  "warp": 0.7,
+  "water": 0.02,
+  "snow": 2,
+  "fog": 0.016,
+  "clouds": 0,
+  "dunes": 0.7,
+  "atm": 1,
+  "sunS": 0.3,
+  "sunI": 0.45,
+  "soft": 0.7,
+  "calm": 1,
+  "sunset": [
+   1,
+   0.5,
+   0.2
+  ],
+  "col": {
+   "water": "#140d07",
+   "shal": "#33241a",
+   "low": "#3d2a19",
+   "high": "#a8814f",
+   "rock": "#7a5a3a",
+   "sand": "#55391f",
+   "snow": "#a08060",
+   "skyZ": "#a06a2a",
+   "skyH": "#d89a4a"
+  },
+  "poiw": [
+   [
+    7,
+    2
+   ]
+  ],
+  "root": 65.4,
+  "minor": 1,
+  "lab": [
+   "Campi di dune",
+   "Pianure di sedimenti",
+   "Altopiani di ghiaccio con canali",
+   "Laghi di metano"
+  ],
+  "facts": [
+   "Gravità 0,14 g · circa −179 °C",
+   "La sua atmosfera è più densa di quella terrestre",
+   "Ha laghi e mari di metano ed etano liquidi"
+  ],
+  "real": 1,
+  "wisp": "#ffffff",
+  "bird": "#ffffff",
+  "cdeg": 0.3,
+  "terr": 0,
+  "gas": 0,
+  "lava": 0,
+  "ring": 0,
+  "twoSuns": 0,
+  "aurora": 0,
+  "biolum": 0,
+  "ice": 0,
+  "mist": 0,
+  "crater": 0,
+  "cfreq": 0.05,
+  "lineae": 0,
+  "rim": 0,
+  "body": null,
+  "fx": null,
+  "glow": 0,
+  "big": 0,
+  "ero": 0.8,
+  "valley": 1.0
+ },
+ {
+  "id": "encelado",
+  "cdeg": 0.4,
+  "name": "Encelado",
+  "label": "Luna di Saturno",
+  "amp": 1.5,
+  "freq": 0.06,
+  "ridge": 0.8,
+  "warp": 0.5,
+  "water": -9,
+  "snow": 2,
+  "fog": 0.0015,
+  "crater": 0.45,
+  "cfreq": 0.05,
+  "rim": 0.2,
+  "lineae": 0.8,
+  "atm": 0,
+  "sunS": 0.3,
+  "sunI": 0.8,
+  "col": {
+   "water": "#000000",
+   "shal": "#000000",
+   "low": "#eef1f4",
+   "high": "#d6e1ea",
+   "rock": "#7fa6c8",
+   "sand": "#ffffff",
+   "snow": "#ffffff",
+   "skyZ": "#000000",
+   "skyH": "#030303"
+  },
+  "body": {
+   "t": 3,
+   "el": 19,
+   "az": 60,
+   "r": 0.24,
+   "vis": 1,
+   "ring": 0.22
+  },
+  "poiw": [
+   [
+    7,
+    1
+   ]
+  ],
+  "fx": "geyser",
+  "root": 164.8,
+  "minor": 0,
+  "lab": [
+   "Pianure ghiacciate",
+   "Strisce di tigre",
+   "Creste e fratture",
+   ""
+  ],
+  "facts": [
+   "Gravità 0,01 g · circa −198 °C",
+   "Dalle «strisce di tigre» escono getti di ghiaccio d'acqua",
+   "Saturno occupa quasi 28° del cielo"
+  ],
+  "real": 1,
+  "wisp": "#ffffff",
+  "bird": "#ffffff",
+  "terr": 0,
+  "gas": 0,
+  "clouds": 0,
+  "lava": 0,
+  "ring": 0,
+  "twoSuns": 0,
+  "aurora": 0,
+  "biolum": 0,
+  "ice": 0,
+  "mist": 0,
+  "dunes": 0,
+  "calm": 0,
+  "soft": 0,
+  "sunset": [
+   1,
+   0.4,
+   0.15
+  ],
+  "glow": 0,
+  "big": 0,
+  "ero": 0,
+  "valley": 1.0
+ },
+ {
+  "id": "plutone",
+  "cdeg": 0.4,
+  "name": "Plutone",
+  "label": "Pianeta nano",
+  "amp": 7,
+  "freq": 0.045,
+  "ridge": 0.68,
+  "warp": 0.8,
+  "water": -9,
+  "snow": 0.5,
+  "fog": 0.0012,
+  "crater": 0.3,
+  "cfreq": 0.04,
+  "rim": 0.15,
+  "lineae": 0.25,
+  "atm": 0.15,
+  "sunS": 0.15,
+  "sunI": 0.7,
+  "col": {
+   "water": "#000000",
+   "shal": "#000000",
+   "low": "#ece5d8",
+   "high": "#55291a",
+   "rock": "#9a8c82",
+   "sand": "#cbb39c",
+   "snow": "#f5f1ee",
+   "skyZ": "#000000",
+   "skyH": "#3a5c98"
+  },
+  "body": {
+   "t": 4,
+   "el": 20,
+   "az": 150,
+   "r": 0.05,
+   "vis": 1
+  },
+  "poiw": [
+   [
+    7,
+    1
+   ],
+   [
+    0,
+    1
+   ]
+  ],
+  "root": 61.7,
+  "minor": 0,
+  "lab": [
+   "Pianura di azoto ghiacciato",
+   "Terreni di tholin",
+   "Montagne di ghiaccio d'acqua",
+   "Creste lamellari di metano"
+  ],
+  "facts": [
+   "Gravità 0,06 g · circa −230 °C",
+   "Sputnik Planitia è una pianura di azoto ghiacciato",
+   "Da qui Caronte resta sempre fermo nello stesso punto del cielo"
+  ],
+  "real": 1,
+  "wisp": "#ffffff",
+  "bird": "#ffffff",
+  "terr": 0,
+  "gas": 0,
+  "clouds": 0,
+  "lava": 0,
+  "ring": 0,
+  "twoSuns": 0,
+  "aurora": 0,
+  "biolum": 0,
+  "ice": 0,
+  "mist": 0,
+  "dunes": 0,
+  "calm": 0,
+  "soft": 0,
+  "sunset": [
+   1,
+   0.4,
+   0.15
+  ],
+  "fx": null,
+  "glow": 0,
+  "big": 0,
+  "plain": -0.03,
+  "blades": 1,
+  "ero": 0,
+  "valley": 1.0
+ }
+]
