@@ -129,7 +129,7 @@ export function makeSky() {
 					float s = h21(g);
 					c += vec3(step(0.9975, s) * (s - 0.9975) * 400.0) * night;
 				}
-				gl_FragColor = vec4(c, 1.0);
+				gl_FragColor = vec4(c, -10000.0);   // alpha: no ground here (for the sea, main.js)
 			}`,
 		side: THREE.BackSide,
 		depthWrite: false,

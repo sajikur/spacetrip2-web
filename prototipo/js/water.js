@@ -100,10 +100,13 @@ export class Water {
 					vec3 n = normalize(vec3(g.x, 1.0, g.y));
 					// depth: how far the sea floor is behind the surface, along the view (exact at the shore),
 					// turned into a vertical depth; beyond the drawn ground the coarse sea-floor map
-					float fd = texture(uFloorD, gl_FragCoord.xy / uRes).r;
+					// the height above the sea of the ground seen at this pixel (written by the ground itself):
+					// above the sea the ground is in front of the water; below, it is the depth of the sea
+					float hg = texture(uFloorD, gl_FragCoord.xy / uRes).r;
+					if (hg > 0.0) discard;
 					float depth;
-					if (fd < 50000.0) {
-						depth = max(fd - dist, 0.0) * max(-v.y, 0.05);
+					if (hg > -8000.0) {
+						depth = -hg;
 					} else {
 						vec2 uv = (vPa - uHmapC.xy) / uHmapC.z + 0.5;
 						float floorH = (uv.x > 0.0 && uv.x < 1.0 && uv.y > 0.0 && uv.y < 1.0) ? texture(uHmap, uv).r : uWl - 60.0;
@@ -122,11 +125,12 @@ export class Water {
 					float spec = pow(max(dot(r, uSun), 0.0), 600.0) * 60.0 + pow(max(dot(r, uSun), 0.0), 60.0) * 0.6;
 					lit += uSunCol * spec * sh * smoothstep(0.0, 0.08, uSun.y);
 					// foam along the shore
-					float foam = (1.0 - smoothstep(0.0, 1.4, depth)) * (0.55 + 0.45 * w1.x);
+					float foam = (1.0 - smoothstep(0.0, 1.4, depth)) * (0.55 + 0.45 * w1.x) * (1.0 - smoothstep(1500.0, 5000.0, dist));
 					lit = mix(lit, vec3(0.9) * (0.2 + 0.8 * day), clamp(foam, 0.0, 1.0) * 0.7);
 					lit = applyFog(lit, vRel, dist);
 					gl_FragColor = vec4(lit, 1.0);
 				}`,
+			depthFunc: THREE.AlwaysDepth,   // the ground's own height decides (see hg above); the ship comes after
 		});
 		this.mesh = new THREE.Mesh(new THREE.PlaneGeometry(200000, 200000, 1, 1).rotateX(-Math.PI / 2), this.mat);
 		this.mesh.position.y = wl;

@@ -166,7 +166,9 @@ void main() {
 	vec3 bounce = col * uSunCol * max(-n.y * 0.5 + 0.2, 0.0) * 0.25 * day;
 	vec3 lit = col * (sunL + skyL) + bounce;
 	lit = applyFog(lit, vRel, dist);
-	gl_FragColor = vec4(lit, 1.0);
+	// alpha: the ground's height above the sea, exact, so the sea knows where it is in front of the
+	// ground without relying on the depth buffer (which is too coarse at the shore far away)
+	gl_FragColor = vec4(lit, clamp(vH - uWl, -9000.0, 9000.0));
 }`;
 
 export class Terrain {

@@ -167,6 +167,8 @@ async function start() {
 	scene.add(sky);
 	const sunLight = new THREE.DirectionalLight(0xffffff, 2.2);
 	const hemi = new THREE.HemisphereLight(0xa9cdef, 0x3f6b2a, 0.6);
+	sunLight.layers.enableAll();
+	hemi.layers.enableAll();
 	scene.add(sunLight, sunLight.target, hemi);
 
 	// time of day
@@ -210,6 +212,7 @@ async function start() {
 	const planetMsg = { type: 'planet', planet: P, seed, sun: ATMO_UNIFORMS.uSun.value.toArray() };
 	const clouds = new Clouds(renderer, P);
 	const ship = makeShip();
+	ship.traverse((o) => o.layers.set(2));   // drawn after the sea (see draw)
 	scene.add(ship);
 	const flight = new Flight(H);
 	const chase = new ChaseCam(camera);
@@ -217,6 +220,7 @@ async function start() {
 	ATMO_UNIFORMS.uOrigin.value = origin;
 
 	// the picture
+	let capQ = 1.0, okSec = 0;
 	let scale = 0.75;           // share of the screen's pixels (each side) drawn by the 3D scene
 	let sceneRT = null;
 	const makeRT = (w, h) => {
@@ -241,12 +245,10 @@ async function start() {
 	// draws into, so a copy is made after the ground and before the water)
 	let floorRT = null;
 	const floorMat = new THREE.ShaderMaterial({
-		uniforms: { tDepth: { value: null }, uInvProj: { value: new THREE.Matrix4() } },
+		uniforms: { tScene: { value: null } },
 		vertexShader: 'varying vec2 vUv; void main(){ vUv = position.xy * 0.5 + 0.5; gl_Position = vec4(position.xy, 0.0, 1.0); }',
-		fragmentShader: `precision highp float; uniform sampler2D tDepth; uniform mat4 uInvProj; varying vec2 vUv;
-			void main() { float z = texture2D(tDepth, vUv).r; float d = 60000.0;
-				if (z < 0.99999) { vec4 p = uInvProj * vec4(vUv * 2.0 - 1.0, z * 2.0 - 1.0, 1.0); d = length(p.xyz / p.w); }
-				gl_FragColor = vec4(d, 0.0, 0.0, 1.0); }`,
+		fragmentShader: `precision highp float; uniform sampler2D tScene; varying vec2 vUv;
+			void main() { gl_FragColor = vec4(texture2D(tScene, vUv).a, 0.0, 0.0, 1.0); }`,
 		depthTest: false,
 		depthWrite: false,
 	});
@@ -431,8 +433,7 @@ async function start() {
 		renderer.setRenderTarget(sceneRT);
 		renderer.render(scene, camera);
 		// 2: where the ground is, for the sea
-		floorMat.uniforms.tDepth.value = sceneRT.depthTexture;
-		floorMat.uniforms.uInvProj.value.copy(camera.projectionMatrixInverse);
+		floorMat.uniforms.tScene.value = sceneRT.texture;
 		renderer.setRenderTarget(floorRT);
 		renderer.render(floorScene, ocam);
 		// 3: the sea, over the ground already drawn
@@ -441,6 +442,9 @@ async function start() {
 		camera.layers.set(1);
 		renderer.setRenderTarget(sceneRT);
 		renderer.autoClear = false;
+		renderer.render(scene, camera);
+		// 4: the ship, over the sea
+		camera.layers.set(2);
 		renderer.render(scene, camera);
 		renderer.autoClear = true;
 		camera.layers.set(0);
@@ -468,8 +472,19 @@ async function start() {
 			gpuMs = gpuN ? gpuAcc / gpuN : 0;
 			const load = gpuMs > 0 ? gpuMs : avg;
 			if (qual === 'automatica' && started) {
-				if (load > 15.5) scale = Math.max(0.5, scale * (load > 20 ? 0.9 : 0.95));
-				else if (load < 11.5) scale = Math.min(1.0, scale * 1.04);
+				if (gpuMs > 0) {
+					if (load > 15.5) scale = Math.max(0.5, scale * (load > 20 ? 0.9 : 0.95));
+					else if (load < 11.5) scale = Math.min(1.0, scale * 1.04);
+				} else if (avg > 17.6) {
+					// frames are being missed: draw fewer pixels, and remember where it went wrong
+					capQ = Math.min(capQ, scale * 0.98);
+					scale = Math.max(0.5, scale * (avg > 22 ? 0.88 : 0.94));
+					okSec = 0;
+				} else {
+					// all frames on time: after a while, try a little more (up to where it went wrong)
+					capQ = Math.min(1.0, capQ + 0.004);
+					if (++okSec >= 2 && scale < capQ) { scale = Math.min(capQ, scale * 1.05); okSec = 0; }
+				}
 			}
 			const info = renderer.info.render;
 			$('perf').textContent =
