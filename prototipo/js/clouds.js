@@ -158,14 +158,24 @@ void main() {
 		// sky light inside a cloud is light bounced many times: nearly white, a little blue
 		vec3 ambTop = mix(uSkyZ, vec3(0.92, 0.95, 1.0), 0.6) * 0.9 * (0.12 + 0.88 * day);
 		vec3 ambBot = mix(uSkyH, vec3(0.8, 0.82, 0.85), 0.5) * 0.45 * (0.12 + 0.88 * day);
-		for (int i = 0; i < 96; i++) {
-			if (float(i) >= uSteps * 2.0 || t > t1 || T < 0.03) break;
+		bool fino = false; // false: long strides through clear air; true: short ones near a cloud
+		int vuoti = 0;
+		for (int i = 0; i < 128; i++) {
+			if (float(i) >= uSteps * 2.6 || t > t1 || T < 0.03) break;
 			float dsi = max(10.0, min(ds * (1.0 + t / 9000.0), 14.0 + t * 0.03));
 			vec3 p = roA + dir * t;
 			float hn;
 			float fine = 1.0 - smoothstep(1500.0, 6000.0, t);
 			float d = dens(p, fine, hn);
+			if (d > 0.002 && !fino) {
+				// just met a cloud: go back and cross its edge in short steps (no terraces)
+				fino = true;
+				vuoti = 0;
+				t = max(t - dsi * 1.6, t0) + dsi * 0.6 * jit;
+				continue;
+			}
 			if (d > 0.002) {
+				vuoti = 0;
 				// light towards the sun: three growing steps
 				float od = 0.0;
 				float sl = 60.0;
@@ -187,6 +197,9 @@ void main() {
 				ww += T * (1.0 - e);
 				T *= e;
 				t += dsi * 0.6;
+			} else if (fino) {
+				t += dsi * 0.6;
+				if (++vuoti > 4) fino = false;
 			} else {
 				t += dsi * 1.6;
 			}
@@ -211,7 +224,7 @@ void main() {
 		vec4 h = texture(uHist, puv);
 		if (!(any(isnan(h)) || any(isinf(h)))) {
 			// the old frames may not stray far from what this frame sees here: no trails at speed
-			float lim = 0.12 + 0.25 * cur.a;
+			float lim = 0.2 + 0.3 * cur.a;
 			h = clamp(h, cur - vec4(lim), cur + vec4(lim));
 			cur = mix(h, cur, k);
 		}

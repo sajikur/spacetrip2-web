@@ -185,6 +185,22 @@ async function start() {
 		$('b-time').textContent = 'Ora: ' + TIMES[ti][0];
 	};
 	setTime(TIMES[ti][1]);
+	// the sky reflected on the ship: a small picture of the sky all round, made again when the
+	// time of day changes
+	const pmrem = new THREE.PMREMGenerator(renderer);
+	const envScene = new THREE.Scene();
+	const envSky = makeSky();
+	envSky.scale.setScalar(50);
+	envScene.add(envSky);
+	let envRT = null;
+	const makeEnv = () => {
+		ATMO_UNIFORMS.uCam.value.set(0, 0, 0);
+		const old = envRT;
+		envRT = pmrem.fromScene(envScene, 0, 0.1, 200);
+		scene.environment = envRT.texture;
+		if (old) old.dispose();
+	};
+	makeEnv();
 
 	status('Preparo il terreno…');
 	const terrain = new Terrain(scene, P, seed, { col: cols.tex, nor: nors.tex, tone, mean });
@@ -284,6 +300,7 @@ async function start() {
 	$('b-time').onclick = () => {
 		ti = (ti + 1) % TIMES.length;
 		setTime(TIMES[ti][1]);
+		makeEnv();
 		terrain.resetLight();
 	};
 	const QUAL = { automatica: null, alta: 0.8, massima: 1.0 };

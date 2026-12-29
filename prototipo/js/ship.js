@@ -3,7 +3,8 @@
 import * as THREE from './three/three.module.js';
 
 function wing(span, root, tip, sweep, thick) {
-	// a flat wing from the side of the hull to its tip, as a thin extruded outline
+	// a flat wing from the side of the hull to its tip, as a thin extruded outline (span < 0 for
+	// the left side: drawn mirrored, so its faces stay the right way out)
 	const s = new THREE.Shape();
 	s.moveTo(0, -root / 2);
 	s.lineTo(span, -root / 2 + sweep);
@@ -21,7 +22,7 @@ export function makeShip() {
 	const hull = new THREE.MeshStandardMaterial({ color: 0xdfe5ee, metalness: 0.35, roughness: 0.38 });
 	const dark = new THREE.MeshStandardMaterial({ color: 0x27303d, metalness: 0.5, roughness: 0.45 });
 	const accent = new THREE.MeshStandardMaterial({ color: 0x2f6fe0, metalness: 0.3, roughness: 0.4 });
-	const glass = new THREE.MeshStandardMaterial({ color: 0x0d1a2a, metalness: 0.9, roughness: 0.08 });
+	const glass = new THREE.MeshStandardMaterial({ color: 0x2c5a86, metalness: 0.15, roughness: 0.06, envMapIntensity: 1.6 });
 	const glow = new THREE.MeshBasicMaterial({ color: new THREE.Color(0.55, 0.8, 1.6) });
 	// hull: a lathe (round) profile, nose at -Z
 	const prof = [];
@@ -44,8 +45,7 @@ export function makeShip() {
 	ship.add(can);
 	// wings, swept, with blue tips
 	for (const sgn of [-1, 1]) {
-		const wg = wing(4.6, 4.2, 1.3, 3.0, 0.12);
-		if (sgn < 0) wg.scale(-1, 1, 1);
+		const wg = wing(sgn * 4.6, 4.2, 1.3, 3.0, 0.12);
 		const w = new THREE.Mesh(wg, hull);
 		w.position.set(sgn * 0.6, -0.15, 1.6);
 		ship.add(w);
@@ -53,10 +53,9 @@ export function makeShip() {
 		tip.position.set(sgn * 5.2, -0.1, 1.6 + 3.0 - 2.1 + 0.6);
 		ship.add(tip);
 		// tail fins, leaning out
-		const fg = wing(1.9, 2.2, 0.8, 1.5, 0.1);
+		const fg = wing(sgn * 1.9, 2.2, 0.8, 1.5, 0.1);
 		const f = new THREE.Mesh(fg, hull);
 		f.rotation.z = sgn * (Math.PI / 2 - 0.35);
-		if (sgn < 0) f.rotation.y = Math.PI;
 		f.position.set(sgn * 0.45, 0.35, 3.6);
 		ship.add(f);
 		// engines
