@@ -150,8 +150,9 @@ void main() {
 		float ph = mix(hgPhase(mu, 0.6), hgPhase(mu, -0.2), 0.35);
 		float day = dayK();
 		float sunup = smoothstep(-0.06, 0.08, uSun.y);
-		vec3 ambTop = uSkyZ * 0.75 * (0.15 + 0.85 * day) + vec3(0.04) * day;
-		vec3 ambBot = uSkyH * 0.3 * (0.15 + 0.85 * day);
+		// sky light inside a cloud is light bounced many times: nearly white, a little blue
+		vec3 ambTop = mix(uSkyZ, vec3(0.92, 0.95, 1.0), 0.6) * 0.9 * (0.12 + 0.88 * day);
+		vec3 ambBot = mix(uSkyH, vec3(0.8, 0.82, 0.85), 0.5) * 0.45 * (0.12 + 0.88 * day);
 		for (int i = 0; i < 96; i++) {
 			if (float(i) >= uSteps * 2.0 || t > t1 || T < 0.03) break;
 			float dsi = max(10.0, min(ds * (1.0 + t / 9000.0), 14.0 + t * 0.03));
@@ -171,7 +172,7 @@ void main() {
 					sl *= 2.4;
 				}
 				float st = 0.05 * od;
-				float beer = exp(-st) + 0.35 * exp(-st * 0.22);
+				float beer = exp(-st) + 0.35 * exp(-st * 0.22) + 0.18 * exp(-st * 0.05);
 				float powder = 1.0 - exp(-st * 2.0 - 0.15);
 				vec3 L = uSunCol * sunup * beer * mix(1.0, powder, 0.6) * ph * 9.0;
 				vec3 A = mix(ambBot, ambTop, smoothstep(0.0, 0.8, hn)) * (0.4 + 0.6 * hn);
@@ -195,13 +196,15 @@ void main() {
 	col *= far;
 	a *= far;
 	vec4 cur = vec4(col, a);
+	// a value that is not a number must never get into the frames that are reused
+	if (any(isnan(cur)) || any(isinf(cur))) cur = vec4(0.0);
 	// with the previous frames, carried along with the camera
 	vec4 pc = uPrevVP * vec4(ro + dir * min(dist, 30000.0), 1.0);
 	vec2 puv = pc.xy / pc.w * 0.5 + 0.5;
 	float k = 0.14;
 	if (uHistOk > 0.5 && pc.w > 0.0 && all(greaterThan(puv, vec2(0.0))) && all(lessThan(puv, vec2(1.0)))) {
 		vec4 h = texture(uHist, puv);
-		cur = mix(h, cur, k);
+		if (!(any(isnan(h)) || any(isinf(h)))) cur = mix(h, cur, k);
 	}
 	oCol = cur;
 	oDist = vec4(sceneD, 0.0, 0.0, 1.0);

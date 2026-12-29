@@ -111,8 +111,9 @@ void main() {
 			}
 		}
 		vec4 cl = acc / ws;
-		c = c * (1.0 - cl.a) + cl.rgb;
+		if (!(any(isnan(cl)) || any(isinf(cl)))) c = c * (1.0 - clamp(cl.a, 0.0, 1.0)) + max(cl.rgb, vec3(0.0));
 	}
+	if (any(isnan(c)) || any(isinf(c))) c = vec3(0.0);
 	c = aces(c * uExposure);
 	c = pow(c, vec3(1.0 / 2.2));
 	// a little dither against banding in the sky

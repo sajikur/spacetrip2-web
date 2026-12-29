@@ -73,7 +73,8 @@ vec3 skyColor(vec3 dir) {
 
 // haze between the eye and a point (relative to the camera): mix the colour towards the sky
 vec3 applyFog(vec3 col, vec3 rel, float dist) {
-	vec3 dir = rel / max(dist, 1e-3);
+	if (dist < 0.5) return col;
+	vec3 dir = rel / dist;
 	// the haze is thicker low down: integral of exp(-h / H) along the ray
 	float h0 = uCam.y;
 	float dh = rel.y;
@@ -81,7 +82,8 @@ vec3 applyFog(vec3 col, vec3 rel, float dist) {
 	float a = exp(-max(h0, -200.0) * k);
 	float od = abs(dh) > 1.0 ? a * (1.0 - exp(-dh * k)) / (dh * k) : a;
 	float f = 1.0 - exp(-uFogD * dist * od);
-	vec3 fc = skyColor(normalize(vec3(dir.x, max(dir.y, -0.02) * 0.6, dir.z)));
+	vec3 fd = vec3(dir.x, max(dir.y, -0.02) * 0.6, dir.z);
+	vec3 fc = skyColor(fd / max(length(fd), 1e-4));
 	return mix(col, fc, clamp(f, 0.0, 1.0));
 }
 
