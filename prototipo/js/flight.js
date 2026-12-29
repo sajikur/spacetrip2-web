@@ -90,6 +90,8 @@ export class ChaseCam {
 		this.cam = camera;
 		this.view = 'inseguimento';
 		this.p = new THREE.Vector3();
+		this.o = new THREE.Vector3();
+		this._t = new THREE.Vector3();
 		this.v = new THREE.Vector3();
 		this.look = new THREE.Vector3();
 		this.first = true;
@@ -113,23 +115,25 @@ export class ChaseCam {
 			lookAhead = 40;
 			omega = 5.5;
 		}
-		const target = f.pos.clone().add(off);
+		// the spring works on where the camera sits around the ship (not on the world), so it stays
+		// close at any speed and only lags behind in the turns
 		if (this.first) {
-			this.p.copy(target);
+			this.o.copy(off);
 			this.v.set(0, 0, 0);
 			this.first = false;
 		}
-		// critically damped spring towards the target
-		const x = this.p.clone().sub(target);
+		const x = this._t.copy(this.o).sub(off);
 		const a = x.multiplyScalar(-omega * omega).addScaledVector(this.v, -2 * omega);
 		this.v.addScaledVector(a, dt);
-		this.p.addScaledVector(this.v, dt);
-		if (this.view === 'abitacolo') this.p.copy(target);
+		this.o.addScaledVector(this.v, dt);
+		if (this.view === 'abitacolo') this.o.copy(off);
+		this.p.copy(f.pos).add(this.o);
 		// keep above the ground
 		const gmin = H.ground(this.p.x, this.p.z) + 3;
 		if (this.p.y < gmin) this.p.y = gmin;
-		const lk = f.pos.clone().addScaledVector(f.fwd, lookAhead);
-		this.look.lerp(lk, this.first ? 1 : ease(dt, 0.08));
+		const lk = this._t.copy(f.pos).addScaledVector(f.fwd, lookAhead);
+		this.look.lerp(lk, ease(dt, 0.05));
+		if (this.look.distanceTo(lk) > 400) this.look.copy(lk);
 		this.cam.position.set(this.p.x - origin.x, this.p.y, this.p.z - origin.y);
 		this.cam.up.set(0, 1, 0);
 		this.cam.lookAt(this.look.x - origin.x, this.look.y, this.look.z - origin.y);

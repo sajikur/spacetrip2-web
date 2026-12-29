@@ -145,7 +145,10 @@ void main() {
 	if (t1 > t0) {
 		float len = t1 - t0;
 		float ds = clamp(len / uSteps, 12.0, 260.0);
-		float bn = texture(uBlue, gl_FragCoord.xy / 64.0).r;
+		// blue noise shifted to a new place each frame (R2 sequence): the grain changes every frame
+		// in an even way, and adding up the frames removes it
+		vec2 sh = floor(fract(vec2(0.7548776662, 0.5698402910) * uFrame) * 64.0);
+		float bn = texture(uBlue, (gl_FragCoord.xy + sh) / 64.0).r;
 		float jit = fract(bn + uFrame * 0.61803398875);
 		float t = t0 + ds * jit;
 		float mu = dot(dir, uSun);
@@ -206,7 +209,12 @@ void main() {
 	float k = 0.14;
 	if (uHistOk > 0.5 && pc.w > 0.0 && all(greaterThan(puv, vec2(0.0))) && all(lessThan(puv, vec2(1.0)))) {
 		vec4 h = texture(uHist, puv);
-		if (!(any(isnan(h)) || any(isinf(h)))) cur = mix(h, cur, k);
+		if (!(any(isnan(h)) || any(isinf(h)))) {
+			// the old frames may not stray far from what this frame sees here: no trails at speed
+			float lim = 0.12 + 0.25 * cur.a;
+			h = clamp(h, cur - vec4(lim), cur + vec4(lim));
+			cur = mix(h, cur, k);
+		}
 	}
 	oCol = cur;
 	oDist = vec4(sceneD, 0.0, 0.0, 1.0);
@@ -259,7 +267,7 @@ export class Clouds {
 				uFrame: { value: 0 },
 				uBase: { value: this.base },
 				uTop: { value: this.top },
-				uSteps: { value: 36 },
+				uSteps: { value: 44 },
 				uHistOk: { value: 0 },
 				uKab: { value: this.kab },
 				uNear: { value: 1 },
@@ -276,8 +284,8 @@ export class Clouds {
 		this.cur = 0;
 		this.frame = 0;
 		this.prevVP = new THREE.Matrix4();
-		this.scale = 0.34;
-		this.steps = 36;
+		this.scale = 0.42;
+		this.steps = 44;
 	}
 
 	_targets(w, h) {

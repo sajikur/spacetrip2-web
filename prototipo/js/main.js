@@ -295,6 +295,23 @@ async function start() {
 		if (QUAL[qual]) scale = QUAL[qual];
 	};
 	$('b-perf').onclick = () => { $('perf').hidden = !$('perf').hidden; };
+	// full screen (and, where the browser allows, the screen held landscape)
+	const fsEl = document.documentElement;
+	const isFs = () => !!(document.fullscreenElement || document.webkitFullscreenElement);
+	const fsLabel = () => { $('b-full').textContent = isFs() ? 'Esci dallo schermo intero' : 'Schermo intero'; };
+	if (!(fsEl.requestFullscreen || fsEl.webkitRequestFullscreen)) $('b-full').hidden = true;
+	$('b-full').onclick = async () => {
+		try {
+			if (isFs()) await (document.exitFullscreen || document.webkitExitFullscreen).call(document);
+			else {
+				await (fsEl.requestFullscreen || fsEl.webkitRequestFullscreen).call(fsEl, { navigationUI: 'hide' });
+				if (screen.orientation && screen.orientation.lock) screen.orientation.lock('landscape').catch(() => {});
+			}
+		} catch (e) { /* refused by the browser */ }
+		fsLabel();
+	};
+	document.addEventListener('fullscreenchange', () => { fsLabel(); setTimeout(resize, 60); });
+	document.addEventListener('webkitfullscreenchange', () => { fsLabel(); setTimeout(resize, 60); });
 	// keyboard on a computer: arrows or WASD steer, +/- the speed
 	const keys = new Set();
 	window.addEventListener('keydown', (e) => { keys.add(e.key.toLowerCase()); });

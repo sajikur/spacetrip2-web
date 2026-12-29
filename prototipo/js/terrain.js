@@ -242,6 +242,16 @@ export class Terrain {
 	_done(wi, m) {
 		this.busy[wi]--;
 		if (m.type !== 'tile') return;
+		(this.arrived ||= []).push(m);
+	}
+
+	// squares back from the workers become meshes, a few a frame
+	_upload(budget) {
+		const list = this.arrived || [];
+		while (list.length && budget-- > 0) this._make(list.shift());
+	}
+
+	_make(m) {
 		const key = this.pending.get(m.id);
 		this.pending.delete(m.id);
 		const t = this.tiles.get(key);
@@ -289,6 +299,7 @@ export class Terrain {
 	// which squares to draw this frame; ask the workers for the missing ones
 	update(cam, frustum) {
 		this.frame++;
+		this._upload(this.ready ? 6 : 40);
 		// seen from high up, the ground goes much further
 		const alt = Math.max(cam.y - (this.wl || 0), 0);
 		this.view = Math.min(Math.max(VIEW + alt * 4.5, VIEW), 75000);
@@ -380,5 +391,6 @@ export class Terrain {
 		this.tiles.clear();
 		this.pending.clear();
 		this.queue = [];
+		this.arrived = [];
 	}
 }
