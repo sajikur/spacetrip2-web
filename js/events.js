@@ -24,6 +24,7 @@ uniform float uAmt;       // share of the drops shown
 uniform float uWid;
 uniform float uExp;       // "exposure": how long the streak is (s)
 uniform float uWob;
+uniform float uMaxL;     // longest streak (m): at high speed the drops would turn into long lines
 varying float vA;
 varying float vX;
 void main() {
@@ -35,8 +36,11 @@ void main() {
 	p.z += cos(uT * 1.3 + aOff.w * 30.0) * uWob;
 	p = uCamW + mod(p - uCamW + uBox * 0.5, uBox) - uBox * 0.5;
 	vec3 rel = uFall - uCamV;
+	vec3 st = rel * uExp;
+	float sl = length(st);
+	if (sl > uMaxL) st *= uMaxL / sl;
 	vec4 a = viewMatrix * vec4(p, 1.0);
-	vec4 b = viewMatrix * vec4(p - rel * uExp, 1.0);
+	vec4 b = viewMatrix * vec4(p - st, 1.0);
 	vec3 dir = b.xyz - a.xyz;
 	float L = length(dir);
 	dir = L > 1e-4 ? dir / L : vec3(0.0, 1.0, 0.0);
@@ -76,7 +80,7 @@ class Precip {
 		this.mat = new THREE.ShaderMaterial({
 			uniforms: {
 				uCamW: { value: new THREE.Vector3() }, uFall: { value: new THREE.Vector3(0, -9, 0) }, uCamV: { value: new THREE.Vector3() },
-				uT: { value: 0 }, uBox: { value: 70 }, uAmt: { value: 0 }, uWid: { value: 0.012 }, uExp: { value: 0.03 }, uWob: { value: 0 },
+				uT: { value: 0 }, uBox: { value: 70 }, uAmt: { value: 0 }, uWid: { value: 0.012 }, uExp: { value: 0.03 }, uWob: { value: 0 }, uMaxL: { value: 1.2 },
 				uCol: { value: new THREE.Color(0.7, 0.75, 0.8) }, uOp: { value: 0.35 },
 			},
 			vertexShader: PRECIP_VERT, fragmentShader: PRECIP_FRAG,
@@ -87,19 +91,22 @@ class Precip {
 		this.mesh.layers.set(LAYER_FX);
 		scene.add(this.mesh);
 	}
-	set(kind, amt) {
+	set(kind, amt, speed = 0) {
 		const u = this.mat.uniforms;
+		// fast flight: single flakes or drops can no longer be seen, only a faint blur
+		const fast = kind === 'pioggia' ? 1 - 0.75 * Math.min(Math.max((speed - 150) / 350, 0), 1) : 1 - 0.85 * Math.min(Math.max((speed - 60) / 240, 0), 1);
+		amt *= fast;
 		u.uAmt.value = amt;
 		this.mesh.visible = amt > 0.002;
 		if (kind === 'neve') {
-			u.uFall.value.set(0.6, -1.3, 0.3); u.uWid.value = 0.035; u.uExp.value = 0.012; u.uWob.value = 0.6; u.uOp.value = 0.8; u.uBox.value = 55;
+			u.uFall.value.set(0.6, -1.3, 0.3); u.uWid.value = 0.035; u.uExp.value = 0.012; u.uWob.value = 0.6; u.uOp.value = 0.8; u.uBox.value = 55; u.uMaxL.value = 0.35;
 		} else if (kind === 'metano') {
 			// Titan: big drops falling slowly in the thick air
-			u.uFall.value.set(0.3, -1.6, 0.2); u.uWid.value = 0.03; u.uExp.value = 0.06; u.uWob.value = 0.2; u.uOp.value = 0.4; u.uBox.value = 60;
+			u.uFall.value.set(0.3, -1.6, 0.2); u.uWid.value = 0.03; u.uExp.value = 0.06; u.uWob.value = 0.2; u.uOp.value = 0.4; u.uBox.value = 60; u.uMaxL.value = 0.8;
 		} else if (kind === 'sabbia') {
-			u.uFall.value.set(14, -0.4, 5); u.uWid.value = 0.02; u.uExp.value = 0.02; u.uWob.value = 1.5; u.uOp.value = 0.45; u.uBox.value = 60;
+			u.uFall.value.set(14, -0.4, 5); u.uWid.value = 0.02; u.uExp.value = 0.02; u.uWob.value = 1.5; u.uOp.value = 0.45; u.uBox.value = 60; u.uMaxL.value = 0.6;
 		} else {
-			u.uFall.value.set(1.2, -9.5, 0.6); u.uWid.value = 0.01; u.uExp.value = 0.035; u.uWob.value = 0; u.uOp.value = 0.32; u.uBox.value = 70;
+			u.uFall.value.set(1.2, -9.5, 0.6); u.uWid.value = 0.01; u.uExp.value = 0.035; u.uWob.value = 0; u.uOp.value = 0.32; u.uBox.value = 70; u.uMaxL.value = 1.4;
 		}
 	}
 }
@@ -523,7 +530,7 @@ export class World {
 		// rain only under the clouds; snow and dust everywhere near the ground
 		const camY = camera.position.y;
 		const under = kind === 'pioggia' && this.clouds.on ? 1 - ss(1300, 1700, camY) : 1 - ss(2500, 4000, camY - this.wl);
-		this.precip.set(kind, (+P.gas > 0.5 ? 0 : w.rain) * under);
+		this.precip.set(kind, (+P.gas > 0.5 ? 0 : w.rain) * under, flight.speed);
 		const u = this.precip.mat.uniforms;
 		u.uCamW.value.copy(camera.position);
 		u.uCamV.value.copy(flight.fwd).multiplyScalar(flight.speed);
