@@ -7,6 +7,7 @@ import { Water } from './water.js';
 import { Clouds, fullscreen } from './clouds.js';
 import { makeShip } from './ship.js';
 import { SunShadow } from './shadows.js';
+import { Scatter } from './scatter.js';
 import { Flight, ChaseCam } from './flight.js';
 
 const $ = (id) => document.getElementById(id);
@@ -263,6 +264,7 @@ async function start() {
 
 	status('Preparo il terreno…');
 	const terrain = new Terrain(scene, P, seed, { col: cols.tex, nor: nors.tex, tone, mean });
+	const scatter = new Scatter(scene, P, seed, H);
 	const wl = H.waterLevel();
 	const water = new Water(scene, P, wl);
 	water.mesh.visible = P.waterOn;
@@ -470,6 +472,7 @@ async function start() {
 			camera.position.x -= dx;
 			camera.position.z -= dz;
 			terrain.setOrigin(origin);
+			scatter.shifted();
 			clouds.shifted(dx, dz);
 			chase.step(0, flight, H, origin);
 		}
@@ -508,6 +511,7 @@ async function start() {
 		pv.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse);
 		frustum.setFromProjectionMatrix(pv);
 		terrain.update(camera.position, frustum);
+		scatter.update(camera.position, origin, now);
 		water.update(camera.position, origin, planetMsg);
 		// how high above the planet: the air left above, and how low the horizon is
 		const altS = Math.max(camera.position.y - (P.waterOn ? wl : 0), 0);
@@ -542,8 +546,9 @@ async function start() {
 		} else {
 			sunShadow.off();
 		}
-		// 1: sky, ground, ship
+		// 1: sky, ground, trees and rocks
 		camera.layers.set(0);
+		camera.layers.enable(3);
 		renderer.setRenderTarget(sceneRT);
 		renderer.render(scene, camera);
 		// 2: where the ground is, for the sea

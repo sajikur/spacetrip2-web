@@ -106,11 +106,13 @@ export class SunShadow {
 		this.cam.layers.set(0);
 		renderer.render(scene, this.cam);
 		terrain.forShadow(this.frustum, false);
-		if (ship && ship.visible) {
-			const plumes = ship.userData.plumes || [];
+		{
+			// the ship (layer 2) and the trees and rocks (layer 3)
+			const plumes = (ship && ship.userData.plumes) || [];
 			for (const p of plumes) p.visible = false;
 			scene.overrideMaterial = this.depthMat;
 			this.cam.layers.set(2);
+			this.cam.layers.enable(3);
 			renderer.render(scene, this.cam);
 			scene.overrideMaterial = null;
 			for (const p of plumes) p.visible = true;
