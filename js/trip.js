@@ -270,7 +270,8 @@ export class Trip {
 
 	// ---- the start of a voyage (from the menu, or flying up past 40 km)
 	go(targetId, flight) {
-		if (this.phase && this.phase !== 'orbit') return;
+		if (this.phase && this.phase !== 'orbit' && this.phase !== 'descent') return;
+		this.plasmaMat.uniforms.uI.value = 0;
 		this.target = targetId;
 		if (this.phase === 'orbit') { this._toHyper(); return; }
 		this.phase = 'ascent';
@@ -282,6 +283,7 @@ export class Trip {
 	arrive(flight) {
 		this.phase = 'entry';
 		this.t = 0;
+		this.left = false;
 		this._enterSpace(flight, true);
 	}
 
@@ -336,6 +338,7 @@ export class Trip {
 	_toHyper() {
 		this.phase = 'hyper';
 		this.t = 0;
+		this.left = false;   // (it stays set after an arrival: without this the next voyage never left)
 		this.hyper.visible = true;
 	}
 
@@ -418,7 +421,8 @@ export class Trip {
 		} else if (ph === 'entry') {
 			// arriving from far: down towards the planet, then into the air
 			this.alt += (40000 - this.alt) * Math.min(dt * 0.45, 1);
-			if (this.t > 5.5 && this.ready && !this.left) {
+			// down when the ground is ready (or after a while anyway: it keeps loading during the descent)
+			if (this.t > 5.5 && (this.ready || this.t > 14) && !this.left) {
 				this.left = true;
 				this._flash(() => {
 					this._leaveSpace(flight);
