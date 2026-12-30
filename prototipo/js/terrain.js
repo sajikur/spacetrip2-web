@@ -4,6 +4,7 @@
 // smoothly between its own height and its parent's, so detail never pops.
 import * as THREE from './three/three.module.js';
 import { ATMO_UNIFORMS, ATMO_GLSL } from './atmosphere.js';
+import { SHADOW_UNIFORMS, SHADOW_GLSL } from './shadows.js';
 
 const N = 64;
 const LEAF = 64;
@@ -44,6 +45,7 @@ uniform vec2 uMorph;     // distances where this square starts and ends turning 
 uniform vec3 uTileO;     // the square's corner, relative to the floating origin
 uniform vec2 uOrigin;
 uniform float uInvR2;
+uniform vec3 uCam;       // the eye (also when the shadows are drawn from the sun)
 varying vec3 vRel;       // position relative to the camera
 varying vec3 vN;
 varying vec4 vSpl;
@@ -53,11 +55,11 @@ varying float vH;
 void main() {
 	vec3 p = position;
 	vec3 wp = uTileO + p;
-	float d = distance(wp, cameraPosition);
+	float d = distance(wp, uCam);
 	float m = clamp((d - uMorph.x) / max(uMorph.y - uMorph.x, 1.0), 0.0, 1.0);
 	p.y = mix(p.y, hm, m);
 	wp.y = p.y;
-	vRel = wp - cameraPosition;
+	vRel = wp - uCam;
 	vN = normal;
 	vSpl = spl;
 	vLit = lit;
@@ -72,6 +74,7 @@ const FRAG = /* glsl */ `
 precision highp float;
 precision highp sampler2DArray;
 ${ATMO_GLSL}
+${SHADOW_GLSL}
 uniform sampler2DArray uCol;   // photographs: 0 grass, 1 rock, 2 sand, 3 snow, 4 dry earth
 uniform sampler2DArray uNor;
 uniform vec3 uTone[5];         // multiplies each photograph towards the planet's palette
@@ -142,9 +145,13 @@ void main() {
 				layerTop(4.0, uv, c1, b1, s.x * dirt);
 			}
 			if (s.y > 0.01) {
-				// rock on steep faces: projected from the side it faces
-				vec2 uvs = (an.x > an.z ? vec2(pa.y, vH) : vec2(pa.x, vH)) / (sc * 1.3);
-				layerTop(1.0, mix(uv * 0.77, uvs, side), c1, b1, s.y);
+				// rock on steep faces: projected from above and from the sides it faces, the three
+				// pictures mixed (never stretched)
+				float wTop = 1.0 - side;
+				float wx = smoothstep(0.35, 0.65, an.x / max(an.x + an.z, 1e-3));
+				if (wTop > 0.01) layerTop(1.0, uv * 0.77, c1, b1, s.y * wTop);
+				if (side > 0.01 && wx > 0.01) layerTop(1.0, vec2(pa.y, vH) / (sc * 1.3), c1, b1, s.y * side * wx);
+				if (side > 0.01 && wx < 0.99) layerTop(1.0, vec2(pa.x, vH) / (sc * 1.3), c1, b1, s.y * side * (1.0 - wx));
 			}
 			if (s.z > 0.01) layerTop(2.0, uv, c1, b1, s.z);
 			if (s.w > 0.01) layerTop(3.0, uv, c1, b1, s.w);
@@ -182,8 +189,12 @@ void main() {
 	}
 	// light: the sun (unless a mountain or a cloud is in the way), the sky, light off the ground
 	float day = dayK();
-	float sh = vLit.x * (1.0 - cloudShadow(pa, vH));
 	float ndl = max(dot(n, uSun), 0.0);
+	// the shadows: in real time near the camera, worked out in advance further away
+	float wRT;
+	vec3 wq = uCam + vRel - vec3(0.0, dot(vRel.xz, vRel.xz) * uInvR2, 0.0);
+	float rt = shadowRT(wq, max(dot(normalize(vN), uSun), 0.0), wRT);
+	float sh = mix(vLit.x, rt, wRT) * (1.0 - cloudShadow(pa, vH));
 	vec3 sunL = uSunCol * ndl * sh * smoothstep(-0.02, 0.06, uSun.y) * 2.6 * (1.0 - 0.75 * uSoft);
 	// the light of the sky; without air the sky gives none (only a little from the ground around)
 	vec3 skyL = mix(uSkyH * 0.55, uSkyZ * 0.9, n.y * 0.5 + 0.5) * (0.12 + 0.88 * day) * vLit.y * 0.75 * (1.0 + 1.3 * uSoft);
@@ -232,6 +243,7 @@ export class Terrain {
 		this.material = new THREE.ShaderMaterial({
 			uniforms: {
 				...ATMO_UNIFORMS,
+				...SHADOW_UNIFORMS,
 				uCol: { value: textures.col },
 				uNor: { value: textures.nor },
 				uTone: { value: textures.tone },
@@ -246,6 +258,17 @@ export class Terrain {
 			vertexShader: VERT,
 			fragmentShader: FRAG,
 		});
+		// for the shadows: the same shape of the ground, depth only
+		this.depthMat = new THREE.ShaderMaterial({
+			uniforms: {
+				uCam: ATMO_UNIFORMS.uCam, uOrigin: ATMO_UNIFORMS.uOrigin, uInvR2: ATMO_UNIFORMS.uInvR2,
+				uMorph: { value: new THREE.Vector2() }, uTileO: { value: new THREE.Vector3() },
+			},
+			vertexShader: VERT,
+			fragmentShader: 'void main() { gl_FragColor = vec4(1.0); }',
+			colorWrite: false,
+		});
+		this.sel = [];
 		// workers: as many as the phone has cores to spare
 		const nw = Math.max(2, Math.min(6, (navigator.hardwareConcurrency || 4) - 2));
 		this.workers = [];
@@ -359,6 +382,7 @@ export class Terrain {
 		let drawn = 0;
 		let missing = 0;
 		const box = new THREE.Box3();
+		this.sel.length = 0;
 		const visit = (t) => {
 			const d = this._dist(t, cam);
 			if (d > this.view) return;
@@ -380,6 +404,7 @@ export class Terrain {
 				missing++;
 				return;
 			}
+			this.sel.push(t);
 			box.min.set(t.x0 - this.origin.x, t.hmin, t.z0 - this.origin.y);
 			box.max.set(t.x0 - this.origin.x + t.size, t.hmax, t.z0 - this.origin.y + t.size);
 			if (frustum.intersectsBox(box)) {
@@ -398,6 +423,23 @@ export class Terrain {
 		this.drawn = drawn;
 		this._pump(cam);
 		this._evict();
+	}
+
+	// for the shadow picture: the squares the sun sees, drawn with the depth material (on), then
+	// back as they were (off)
+	forShadow(frustum, on) {
+		const box = this._sbox || (this._sbox = new THREE.Box3());
+		if (on) {
+			this._vis = this.sel.map((t) => t.mesh.visible);
+			for (const t of this.sel) {
+				box.min.set(t.x0 - this.origin.x, t.hmin, t.z0 - this.origin.y);
+				box.max.set(t.x0 - this.origin.x + t.size, t.hmax, t.z0 - this.origin.y + t.size);
+				t.mesh.visible = frustum.intersectsBox(box);
+				t.mesh.material = this.depthMat;
+			}
+		} else {
+			this.sel.forEach((t, i) => { t.mesh.visible = this._vis[i]; t.mesh.material = this.material; });
+		}
 	}
 
 	// hand the waiting squares to free workers, nearest first

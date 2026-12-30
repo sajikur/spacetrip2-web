@@ -6,6 +6,7 @@ import { Terrain } from './terrain.js';
 import { Water } from './water.js';
 import { Clouds, fullscreen } from './clouds.js';
 import { makeShip } from './ship.js';
+import { SunShadow } from './shadows.js';
 import { Flight, ChaseCam } from './flight.js';
 
 const $ = (id) => document.getElementById(id);
@@ -128,6 +129,10 @@ async function start() {
 	renderer.info.autoReset = false;
 	renderer.setPixelRatio(1);
 	renderer.autoClear = true;
+	// the ship's own shadows (wings on the hull…): the renderer's shadow map, for the ship only
+	renderer.shadowMap.enabled = true;
+	renderer.shadowMap.type = THREE.PCFShadowMap;
+	renderer.shadowMap.autoUpdate = false;
 	const gl = renderer.getContext();
 	const timerExt = gl.getExtension('EXT_disjoint_timer_query_webgl2');
 
@@ -264,7 +269,20 @@ async function start() {
 	const planetMsg = { type: 'planet', planet: P, seed, sun: ATMO_UNIFORMS.uSun.value.toArray() };
 	const clouds = new Clouds(renderer, P);
 	const ship = makeShip();
-	ship.traverse((o) => o.layers.set(2));   // drawn after the sea (see draw)
+	ship.traverse((o) => {
+		o.layers.set(2);   // drawn after the sea (see draw)
+		if (o.isMesh && !(ship.userData.plumes || []).includes(o)) { o.castShadow = true; o.receiveShadow = true; }
+	});
+	sunLight.castShadow = true;
+	sunLight.shadow.mapSize.set(1024, 1024);
+	Object.assign(sunLight.shadow.camera, { left: -11, right: 11, top: 11, bottom: -11, near: 60, far: 140 });
+	sunLight.shadow.camera.updateProjectionMatrix();
+	sunLight.shadow.bias = -0.0004;
+	sunLight.shadow.normalBias = 0.03;
+	sunLight.shadow.radius = 3;
+	const sunShadow = new SunShadow(2048, 520);
+	sunShadow.init(renderer);
+	let shipShade = 0;
 	scene.add(ship);
 	const flight = new Flight(H);
 	const chase = new ChaseCam(camera);
@@ -408,7 +426,7 @@ async function start() {
 	const frustum = new THREE.Frustum();
 	const pv = new THREE.Matrix4();
 	const tmp = new THREE.Vector3();
-	window.__st = { flight, terrain, camera, clouds };
+	window.__st = { flight, terrain, camera, clouds, ship, sunShadow, renderer, scene, THREE };
 
 	const frame = (now) => {
 		requestAnimationFrame(frame);
@@ -471,6 +489,20 @@ async function start() {
 		const thrust = 0.5 + flight.speed / 400;
 		for (const p of ship.userData.plumes) p.scale.set(1, 1, thrust);
 		sunLight.position.copy(ship.position).addScaledVector(ATMO_UNIFORMS.uSun.value, 100);
+		// is the ship in the shadow of a mountain? (a few looks along the way to the sun)
+		{
+			const sd = ATMO_UNIFORMS.uSun.value;
+			let hit = 0;
+			if (sd.y > -0.05) {
+				for (let i = 1; i <= 18 && !hit; i++) {
+					const k = 12 * i * i;
+					const px = flight.pos.x + sd.x * k, py = flight.pos.y + sd.y * k, pz = flight.pos.z + sd.z * k;
+					if (H.h(px, pz, 6) > py) hit = 1;
+				}
+			}
+			shipShade += (hit - shipShade) * Math.min(dt * 6, 1);
+			sunLight.intensity = 2.2 * (1 - 0.88 * shipShade);
+		}
 		sunLight.target.position.copy(ship.position);
 		// ground, sea, clouds' cover
 		pv.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse);
@@ -498,6 +530,18 @@ async function start() {
 			floorRT.texture.minFilter = floorRT.texture.magFilter = THREE.NearestFilter;
 		}
 		renderer.info.reset();
+		// 0: the shadows near the camera (the ground and the ship, seen from the sun)
+		if (ATMO_UNIFORMS.uSun.value.y > 0.02 && !location.search.includes('ombre=0')) {
+			const fw = new THREE.Vector3(0, 0, -1).applyQuaternion(camera.quaternion);
+			fw.y = 0;
+			if (fw.lengthSq() > 1e-4) fw.normalize();
+			const ctr = camera.position.clone().addScaledVector(fw, 300);
+			ctr.y = Math.max(H.h(ctr.x + origin.x, ctr.z + origin.y, 4), wl);
+			sunShadow.place(ctr, ATMO_UNIFORMS.uSun.value);
+			sunShadow.render(renderer, scene, terrain, ship, [sky]);
+		} else {
+			sunShadow.off();
+		}
 		// 1: sky, ground, ship
 		camera.layers.set(0);
 		renderer.setRenderTarget(sceneRT);
@@ -513,8 +557,9 @@ async function start() {
 		renderer.setRenderTarget(sceneRT);
 		renderer.autoClear = false;
 		renderer.render(scene, camera);
-		// 4: the ship, over the sea
+		// 4: the ship, over the sea (with its own shadows)
 		camera.layers.set(2);
+		renderer.shadowMap.needsUpdate = true;
 		renderer.render(scene, camera);
 		renderer.autoClear = true;
 		camera.layers.set(0);

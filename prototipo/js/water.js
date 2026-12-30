@@ -3,6 +3,7 @@
 // of the sea floor that a terrain worker prepares around the camera.
 import * as THREE from './three/three.module.js';
 import { ATMO_UNIFORMS, ATMO_GLSL } from './atmosphere.js';
+import { SHADOW_UNIFORMS, SHADOW_GLSL } from './shadows.js';
 
 // a tileable picture of wave slopes (value noise on a wrapping lattice)
 function waveTexture(n = 256) {
@@ -84,6 +85,7 @@ export class Water {
 		this.mat = new THREE.ShaderMaterial({
 			uniforms: {
 				...ATMO_UNIFORMS,
+				...SHADOW_UNIFORMS,
 				uWave: { value: waveTexture() },
 				uHmap: { value: this.hmapTex },
 				uHmapC: { value: new THREE.Vector3(1e9, 1e9, this.hmapSpan) },
@@ -107,6 +109,7 @@ export class Water {
 			fragmentShader: /* glsl */ `
 				precision highp float;
 				${ATMO_GLSL}
+				${SHADOW_GLSL}
 				uniform sampler2D uWave;
 				uniform sampler2D uHmap;
 				uniform vec3 uHmapC;
@@ -150,6 +153,10 @@ export class Water {
 					vec3 body = mix(uShal * 0.75, uDeep * 0.35, smoothstep(0.5, 18.0, depth));
 					float day = dayK();
 					float sh = 1.0 - cloudShadow(vPa, uWl);
+					// shadows of the ship and of the mountains on the sea
+					float wRT;
+					float rtS = shadowRT(uCam + vRel - vec3(0.0, dot(vRel.xz, vRel.xz) * uInvR2, 0.0), max(uSun.y, 0.05), wRT);
+					sh *= mix(1.0, rtS, wRT);
 					vec3 lit = body * (uSkyZ * 0.5 * (0.15 + 0.85 * day) + uSunCol * max(uSun.y, 0.0) * 1.2 * sh);
 					// the sky in the water, stronger at a grazing look (Fresnel)
 					vec3 r = reflect(v, n);
