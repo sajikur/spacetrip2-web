@@ -9,6 +9,7 @@ import { makeShip } from './ship.js';
 import { SunShadow } from './shadows.js';
 import { Scatter } from './scatter.js';
 import { World } from './events.js';
+import { Trip } from './trip.js';
 import { Flight, ChaseCam } from './flight.js';
 
 const $ = (id) => document.getElementById(id);
@@ -147,7 +148,9 @@ async function start() {
 	const seed = [37.0 + Math.random() * 40, 11.0 + Math.random() * 40];
 	const H = new Heights(P, seed);
 
-	status('Carico le foto del terreno…');
+	const arr0 = new URLSearchParams(location.search).get('arrivo') === '1';
+	if (arr0) { $('load').style.background = '#000'; $('load').querySelector('h1').textContent = 'Iperspazio'; }
+	status(arr0 ? `Verso ${P.name || P.label}…` : 'Carico le foto del terreno…');
 	// which photographs each kind of world wears, in the shader's order:
 	// ground, cliffs, shore, snow, patches of other ground (as in the old app)
 	const PH = ['t0_erba', 't1_roccia', 't2_sabbia', 't3_neve', 't4_terra', 't5_bruciato', 't6_pietraia'];
@@ -385,7 +388,11 @@ async function start() {
 		const b = document.createElement('button');
 		b.innerHTML = `${q.name || q.label}${q.name ? `<small>${q.label}</small>` : ''}`;
 		if (q.id === P.id) b.className = 'cur';
-		b.onclick = () => { location.search = '?p=' + q.id; };
+		b.onclick = () => {
+			plEl.hidden = true;
+			if (q.id === P.id && trip.phase !== 'orbit') return;
+			trip.go(q.id, flight);
+		};
 		plList.appendChild(b);
 	}
 	$('b-planet').onclick = () => { plEl.hidden = !plEl.hidden; };
@@ -448,6 +455,23 @@ async function start() {
 	const world = new World(scene, P, H, clouds, wl);
 	const skyBase = { sun: sunBase, skyZ: ATMO_UNIFORMS.uSkyZ.value.clone(), skyH: ATMO_UNIFORMS.uSkyH.value.clone(), fog: ATMO_UNIFORMS.uFogD.value };
 	world.base = skyBase;
+	// the voyage between planets
+	const trip = new Trip(renderer, P, planets);
+	trip.ship = ship;
+	trip.camera.layers.enableAll();
+	trip.plasma.layers.set(4);
+	ship.add(trip.plasma);
+	trip.onSpace = (on) => {
+		if (on) { scene.remove(ship); trip.scene.add(ship); ship.position.set(0, 0, 0); ship.quaternion.identity(); }
+		else { trip.scene.remove(ship); scene.add(ship); }
+	};
+	const arriving = new URLSearchParams(location.search).get('arrivo') === '1';
+	if (arriving) {
+		flight.pos.y = 40000;
+		trip.arrive(flight);
+	}
+	$('o-dest').onclick = () => { plEl.hidden = false; };
+	$('o-back').onclick = () => trip.back(flight);
 	const METEO = ['automatico', ...world.kinds];
 	$('b-meteo').hidden = world.kinds.length < 2;
 	$('b-meteo').onclick = () => {
@@ -455,7 +479,7 @@ async function start() {
 		world.setMode(m);
 		$('b-meteo').textContent = 'Meteo: ' + m;
 	};
-	window.__st = { flight, terrain, camera, clouds, ship, sunShadow, renderer, scene, THREE, world };
+	window.__st = { flight, terrain, camera, clouds, ship, sunShadow, renderer, scene, THREE, world, trip };
 
 	const frame = (now) => {
 		requestAnimationFrame(frame);
@@ -551,7 +575,13 @@ async function start() {
 		hemi.intensity = hemiDay * (0.15 + 0.85 * ATMO_UNIFORMS.uAir.value);
 		if (Math.abs(ATMO_UNIFORMS.uAir.value - envAir) > 0.12 * Math.max(envAir, 0.05) + 0.01) makeEnv();
 		clouds.updateCover(origin.x + camera.position.x, origin.y + camera.position.z, altS);
-		if (!started && (terrain.ready || now - t0 > 12000)) {
+		trip.ready = terrain.ready;
+		// above 40 km the voyage begins by itself: the planet seen from orbit
+		if (!trip.phase && flight.pos.y > 39500) trip.go(null, flight);
+		const space = trip.step(dt, flight);
+		trip.plasma.visible = trip.plasmaMat.uniforms.uI.value > 0.01;
+		$('orbit').hidden = !(trip.phase === 'orbit' && !trip.target);
+		if (!started && (terrain.ready || now - t0 > 12000 || (arriving && now - t0 > 1500))) {
 			started = true;
 			$('load').hidden = true;
 		}
@@ -564,6 +594,22 @@ async function start() {
 			floorRT.texture.minFilter = floorRT.texture.magFilter = THREE.NearestFilter;
 		}
 		renderer.info.reset();
+		let crt = null;
+		if (space) {
+			// in space: the planet from orbit, the stars, the ship
+			trip.camera.aspect = W / Hh;
+			trip.camera.updateProjectionMatrix();
+			renderer.setRenderTarget(sceneRT);
+			renderer.render(trip.scene, trip.camera);
+			const u0 = composeMat.uniforms;
+			u0.tScene.value = sceneRT.texture;
+			u0.tDepth.value = sceneRT.depthTexture;
+			u0.uTexel.value.set(1 / sw, 1 / sh);
+			u0.uSharp.value = scale < 0.98 ? 0.35 : 0.0;
+			u0.uCloudOn.value = 0;
+			renderer.setRenderTarget(null);
+			renderer.render(composeScene, ocam);
+		} else {
 		// 0: the shadows near the camera (the ground and the ship, seen from the sun)
 		if (ATMO_UNIFORMS.uSun.value.y > 0.02 && !location.search.includes('ombre=0')) {
 			const fw = new THREE.Vector3(0, 0, -1).applyQuaternion(camera.quaternion);
@@ -599,7 +645,7 @@ async function start() {
 		renderer.render(scene, camera);
 		renderer.autoClear = true;
 		camera.layers.set(0);
-		const crt = clouds.render(camera, sceneRT.depthTexture, sw, sh);
+		crt = clouds.render(camera, sceneRT.depthTexture, sw, sh);
 		const u = composeMat.uniforms;
 		u.tScene.value = sceneRT.texture;
 		u.tDepth.value = sceneRT.depthTexture;
@@ -614,6 +660,7 @@ async function start() {
 		}
 		renderer.setRenderTarget(null);
 		renderer.render(composeScene, ocam);
+		}
 		if (qNow) { gl.endQuery(timerExt.TIME_ELAPSED_EXT); query = qNow; }
 
 		// timing, automatic quality (aim: 60 a second)
@@ -649,8 +696,8 @@ async function start() {
 			acc = 0; nfr = 0; worst = 0; tAcc = 0; gpuAcc = 0; gpuN = 0;
 		}
 		const kmh = Math.round(flight.speed * 3.6);
-		$('meta').textContent = `${P.name ? P.name + ' · ' + P.label : P.label}${world.kinds.length > 1 ? ' · ' + world.state : ''}\nQuota ${Math.round(flight.alt)} m · ${kmh} km/h · risoluzione ${Math.round(scale * 100)}%`;
-		$('event').textContent = world.label ? '◆ ' + world.label : '';
+		$('meta').textContent = `${P.name ? P.name + ' · ' + P.label : P.label}${world.kinds.length > 1 ? ' · ' + world.state : ''}\nQuota ${trip.inSpace ? Math.round(trip.alt / 1000) + ' km' : Math.round(flight.alt) + ' m'} · ${kmh} km/h · risoluzione ${Math.round(scale * 100)}%`;
+		$('event').textContent = trip.phase ? '◆ ' + trip.label() : (world.label ? '◆ ' + world.label : '');
 	};
 	requestAnimationFrame(frame);
 }

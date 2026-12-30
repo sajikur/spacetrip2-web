@@ -45,9 +45,26 @@ export class Flight {
 	step(dt) {
 		this.t += dt;
 		const H = this.H;
-		this.speed += (this.targetSpeed() - this.speed) * ease(dt, 1.6);
 		const g = H.ground(this.pos.x, this.pos.z);
 		this.alt = this.pos.y - g;
+		if (this.ctl) {
+			// the trip to space flies the ship: take-off and descent (trip.js)
+			const c = this.ctl;
+			this.speed += (c.speed - this.speed) * ease(dt, 2.2);
+			this.pitch += (c.pitch - this.pitch) * ease(dt, 1.4);
+			this.yawRate *= 1 - ease(dt, 1.2);
+			this.yaw += this.yawRate * dt;
+			this.roll += (Math.sin(this.t * 0.4) * 0.05 - this.roll) * ease(dt, 0.8);
+			const cp0 = Math.cos(this.pitch);
+			this.fwd.set(-Math.sin(this.yaw) * cp0, Math.sin(this.pitch), -Math.cos(this.yaw) * cp0);
+			this.pos.x += this.fwd.x * this.speed * dt;
+			this.pos.z += this.fwd.z * this.speed * dt;
+			this.pos.y += c.vy * dt;
+			this.pos.y = Math.max(this.pos.y, H.ground(this.pos.x, this.pos.z) + 30);
+			this.quat.setFromEuler(new THREE.Euler(this.pitch, this.yaw, this.roll, 'YXZ'));
+			return;
+		}
+		this.speed += (this.targetSpeed() - this.speed) * ease(dt, 1.6);
 		let wantYawRate, wantPitch;
 		if (this.mode === 'auto') {
 			// wander: a slow turn that changes now and then
