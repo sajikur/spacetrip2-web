@@ -104,6 +104,9 @@ float cover(vec2 pa) {
 // density 0..1 at an absolute point; fine adds small billows (near the camera)
 float dens(vec3 pa, float fine, out float hn) {
 	hn = 0.0;
+	// the round planet: far away the cloud layer is lower
+	vec2 dq = pa.xz - (uCamRel.xz + uOrigin);
+	pa.y += dot(dq, dq) * uInvR2;
 	float c = cover(pa.xz);
 	if (c < uKab.x - 0.03) return 0.0;
 	float k = smoothstep(uKab.x - 0.03, uKab.y, c);
@@ -131,12 +134,15 @@ void main() {
 	vec3 ro = uCamRel;
 	vec3 roA = ro + vec3(uOrigin.x, 0.0, uOrigin.y);
 	float t0 = 0.0, t1 = 0.0;
+	// seen from high up the clouds go much further
+	float hc = max(ro.y - uTop, 0.0);
+	float maxT = 34000.0 + hc * 3.0;
 	if (abs(dir.y) > 1e-4) {
 		float ta = (uBase - ro.y) / dir.y, tb = (uTop - ro.y) / dir.y;
 		t0 = max(min(ta, tb), 0.0);
-		t1 = min(max(ta, tb), 34000.0);
+		t1 = min(max(ta, tb), maxT);
 	} else if (ro.y > uBase && ro.y < uTop) {
-		t1 = 34000.0;
+		t1 = maxT;
 	}
 	t1 = min(t1, sceneD);
 	vec3 col = vec3(0.0);
@@ -210,14 +216,14 @@ void main() {
 	// far clouds sink into the haze
 	vec3 rel = dir * dist;
 	if (a > 1e-3) col = applyFog(col / a, rel, dist) * a;
-	float far = 1.0 - smoothstep(16000.0, 32000.0, dist);
+	float far = 1.0 - smoothstep(16000.0 + hc * 0.8, 32000.0 + hc * 2.2, dist);
 	col *= far;
 	a *= far;
 	vec4 cur = vec4(col, a);
 	// a value that is not a number must never get into the frames that are reused
 	if (any(isnan(cur)) || any(isinf(cur))) cur = vec4(0.0);
 	// with the previous frames, carried along with the camera
-	vec4 pc = uPrevVP * vec4(ro + dir * min(dist, 30000.0), 1.0);
+	vec4 pc = uPrevVP * vec4(ro + dir * min(dist, maxT), 1.0);
 	vec2 puv = pc.xy / pc.w * 0.5 + 0.5;
 	float k = 0.14;
 	if (uHistOk > 0.5 && pc.w > 0.0 && all(greaterThan(puv, vec2(0.0))) && all(lessThan(puv, vec2(1.0)))) {
@@ -313,15 +319,20 @@ export class Clouds {
 	}
 
 	// the cover map: drawn again around the camera when it has moved far
-	updateCover(ax, az) {
-		if (Math.hypot(ax - this.covC.x, az - this.covC.y) < 10000) return;
+	updateCover(ax, az, alt = 0) {
+		// high up the map covers more ground (and is coarser)
+		const span = Math.min(80000 + Math.max(alt - 4000, 0) * 6, 260000);
+		const cur = this.covSpan || 80000;
+		if (Math.hypot(ax - this.covC.x, az - this.covC.y) < cur / 8 && Math.abs(span - cur) < cur * 0.15) return;
+		this.covSpan = span;
+		this.covMat.uniforms.uSpan.value = span;
 		this.covC.set(Math.round(ax), Math.round(az));
 		this.covMat.uniforms.uC.value.copy(this.covC);
 		const old = this.r.getRenderTarget();
 		this.r.setRenderTarget(this.covRT);
 		this.r.render(this.covScene, this.ocam);
 		this.r.setRenderTarget(old);
-		ATMO_UNIFORMS.uCloudMapC.value.set(this.covC.x, this.covC.y, 80000);
+		ATMO_UNIFORMS.uCloudMapC.value.set(this.covC.x, this.covC.y, span);
 	}
 
 	render(camera, depthTex, w, h) {

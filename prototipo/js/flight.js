@@ -79,6 +79,8 @@ export class Flight {
 		this.pos.addScaledVector(this.fwd, this.speed * dt);
 		const floor = H.ground(this.pos.x, this.pos.z) + 8;
 		if (this.pos.y < floor) this.pos.y = floor;
+		// the ceiling, for now: above it the trip to space will begin
+		if (this.pos.y > 40000) { this.pos.y = 40000; if (this.pitch > 0) this.pitch *= 0.9; }
 		const e = new THREE.Euler(this.pitch, this.yaw, this.roll, 'YXZ');
 		this.quat.setFromEuler(e);
 	}

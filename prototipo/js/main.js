@@ -162,7 +162,7 @@ async function start() {
 	ATMO_UNIFORMS.uFogD.value = +P.fog * 0.0055;
 
 	const scene = new THREE.Scene();
-	const camera = new THREE.PerspectiveCamera(62, 16 / 9, 1.5, 160000);
+	const camera = new THREE.PerspectiveCamera(62, 16 / 9, 1.5, 420000);
 	const sky = makeSky();
 	scene.add(sky);
 	const sunLight = new THREE.DirectionalLight(0xffffff, 2.2);
@@ -414,7 +414,11 @@ async function start() {
 		frustum.setFromProjectionMatrix(pv);
 		terrain.update(camera.position, frustum);
 		water.update(camera.position, origin, planetMsg);
-		clouds.updateCover(origin.x + camera.position.x, origin.y + camera.position.z);
+		// how high above the planet: the air left above, and how low the horizon is
+		const altS = Math.max(camera.position.y - (P.waterOn ? wl : 0), 0);
+		ATMO_UNIFORMS.uAir.value = Math.exp(-altS / 7000);
+		ATMO_UNIFORMS.uDip.value = Math.acos(800000 / (800000 + altS));
+		clouds.updateCover(origin.x + camera.position.x, origin.y + camera.position.z, altS);
 		if (!started && (terrain.ready || now - t0 > 12000)) {
 			started = true;
 			$('load').hidden = true;

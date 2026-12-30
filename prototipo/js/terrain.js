@@ -43,6 +43,7 @@ attribute vec2 lit;
 uniform vec2 uMorph;     // distances where this square starts and ends turning into its parent
 uniform vec3 uTileO;     // the square's corner, relative to the floating origin
 uniform vec2 uOrigin;
+uniform float uInvR2;
 varying vec3 vRel;       // position relative to the camera
 varying vec3 vN;
 varying vec4 vSpl;
@@ -62,6 +63,8 @@ void main() {
 	vLit = lit;
 	vPa = wp.xz + uOrigin;
 	vH = p.y;
+	// the round planet: far away the ground sinks below the horizon
+	wp.y -= dot(vRel.xz, vRel.xz) * uInvR2;
 	gl_Position = projectionMatrix * viewMatrix * vec4(wp, 1.0);
 }`;
 
@@ -304,7 +307,9 @@ export class Terrain {
 		this._upload(this.ready ? 6 : 40);
 		// seen from high up, the ground goes much further
 		const alt = Math.max(cam.y - (this.wl || 0), 0);
-		this.view = Math.min(Math.max(VIEW + alt * 4.5, VIEW), 75000);
+		// up to the horizon of the round planet (radius 800 km)
+		const hz = Math.sqrt(2 * 800000 * alt + alt * alt);
+		this.view = Math.min(Math.max(VIEW + alt * 4.5, hz * 1.05, VIEW), 230000);
 		ATMO_UNIFORMS.uView.value = this.view;
 		for (const t of this.tiles.values()) if (t.mesh) t.mesh.visible = false;
 		const ax = this.origin.x + cam.x, az = this.origin.y + cam.z;
@@ -340,8 +345,9 @@ export class Terrain {
 				drawn++;
 			}
 		};
-		for (let i = -1; i <= 1; i++) {
-			for (let j = -1; j <= 1; j++) {
+		const nr = Math.ceil(this.view / ROOT);
+		for (let i = -nr; i <= nr; i++) {
+			for (let j = -nr; j <= nr; j++) {
 				visit(this._request(LEVELS - 1, rx + i, rz + j));
 			}
 		}

@@ -45,6 +45,32 @@ function waveTexture(n = 256) {
 	return t;
 }
 
+// the sea: a disc around the camera, with rings closer together near the middle, so it can bend
+// with the round planet right up to the horizon
+function seaDisc(R, rings = 44, segs = 72) {
+	const pos = [0, 0, 0];
+	const idx = [];
+	for (let i = 1; i <= rings; i++) {
+		const r = R * Math.pow(i / rings, 2.4);
+		for (let j = 0; j < segs; j++) {
+			const a = (j / segs) * Math.PI * 2;
+			pos.push(Math.cos(a) * r, 0, Math.sin(a) * r);
+		}
+	}
+	for (let j = 0; j < segs; j++) idx.push(0, 1 + ((j + 1) % segs), 1 + j);
+	for (let i = 1; i < rings; i++) {
+		const a0 = 1 + (i - 1) * segs, b0 = 1 + i * segs;
+		for (let j = 0; j < segs; j++) {
+			const j1 = (j + 1) % segs;
+			idx.push(a0 + j, a0 + j1, b0 + j, a0 + j1, b0 + j1, b0 + j);
+		}
+	}
+	const g = new THREE.BufferGeometry();
+	g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+	g.setIndex(idx);
+	return g;
+}
+
 export class Water {
 	constructor(scene, planet, wl) {
 		this.wl = wl;
@@ -74,8 +100,9 @@ export class Water {
 					vec4 wp = modelMatrix * vec4(position, 1.0);
 					vRel = wp.xyz - cameraPosition;
 					vPa = wp.xz + uOrigin;
+					wp.y -= dot(vRel.xz, vRel.xz) * uInvR2;   // the round planet
 					gl_Position = projectionMatrix * viewMatrix * wp;
-				}`.replace('void main', 'uniform vec2 uOrigin;\nvoid main'),
+				}`.replace('void main', 'uniform vec2 uOrigin;\nuniform float uInvR2;\nvoid main'),
 			fragmentShader: /* glsl */ `
 				precision highp float;
 				${ATMO_GLSL}
@@ -132,7 +159,7 @@ export class Water {
 				}`,
 			depthFunc: THREE.AlwaysDepth,   // the ground's own height decides (see hg above); the ship comes after
 		});
-		this.mesh = new THREE.Mesh(new THREE.PlaneGeometry(200000, 200000, 1, 1).rotateX(-Math.PI / 2), this.mat);
+		this.mesh = new THREE.Mesh(seaDisc(330000), this.mat);
 		this.mesh.position.y = wl;
 		this.mesh.frustumCulled = false;
 		this.mesh.layers.set(1);    // drawn in a second step, after the ground (main.js)

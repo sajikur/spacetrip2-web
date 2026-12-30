@@ -18,6 +18,10 @@ export const ATMO_UNIFORMS = {
 	uCloudCov: { value: 0.45 },
 	uWind: { value: new THREE.Vector2() },
 	uView: { value: 22000 },        // how far the ground is drawn: it fades into the sky before
+	// the planet is round: far things sink below the horizon; high up the air thins out to space
+	uInvR2: { value: 1 / (2 * 800000) }, // 1 / (2 × radius)
+	uAir: { value: 1.0 },           // air left above the camera (1 at sea level, 0 in space)
+	uDip: { value: 0.0 },           // how far below level the horizon is seen (radians)
 };
 
 export const ATMO_GLSL = /* glsl */ `
@@ -36,6 +40,9 @@ uniform vec3 uCloudMapC;
 uniform float uCloudCov;
 uniform vec2 uWind;
 uniform float uView;
+uniform float uInvR2;
+uniform float uAir;
+uniform float uDip;
 
 float hgPhase(float c, float g) {
 	float g2 = g * g;
@@ -49,7 +56,9 @@ float dayK() {
 
 // sky colour seen along dir (linear light), without the sun disk
 vec3 skyColor(vec3 dir) {
-	float y = max(dir.y, 0.0);
+	// heights over the horizon are counted from the real horizon, lower when high up
+	float yS = dir.y + uDip;
+	float y = max(yS, 0.0);
 	float day = dayK();
 	float low = 1.0 - smoothstep(0.0, 0.35, uSun.y);       // the sun near the horizon
 	float mu = dot(dir, uSun);
@@ -65,9 +74,13 @@ vec3 skyColor(vec3 dir) {
 	// light scattered forward around the sun
 	c += uSunCol * (hgPhase(mu, 0.76) * 0.12 + hgPhase(mu, 0.3) * 0.05) * day * (0.6 + 0.8 * t);
 	// below the horizon: the haze colour
-	if (dir.y < 0.0) {
-		c = mix(c, hor * 0.85, smoothstep(0.0, -0.25, dir.y));
+	if (yS < 0.0) {
+		c = mix(c, hor * 0.85, smoothstep(0.0, -0.25, yS));
 	}
+	// thin air: little air along the view, little light scattered: the sky turns black, except a
+	// thin bright band along the horizon, where the view still crosses a lot of air
+	float m = uAir / max(yS + 0.035, 0.035);
+	c *= min((1.0 - exp(-3.0 * m)) / 0.95, 1.0);
 	// night
 	c = mix(vec3(0.004, 0.006, 0.014), c, smoothstep(-0.2, 0.05, uSun.y));
 	return c;
@@ -121,10 +134,12 @@ export function makeSky() {
 				vec3 c = skyColor(d);
 				float mu = dot(d, uSun);
 				// the sun: a disk with a soft rim
-				c += uSunCol * smoothstep(0.99985, 0.99993, mu) * 40.0 * smoothstep(-0.05, 0.02, uSun.y);
-				// stars at night
-				float night = 1.0 - smoothstep(-0.2, 0.02, uSun.y);
-				if (night > 0.0 && d.y > 0.0) {
+				c += uSunCol * smoothstep(0.99985, 0.99993, mu) * 40.0 * smoothstep(-0.05, 0.02, uSun.y + uDip);
+				// stars at night, and by day when the air is thin
+				float yS = d.y + uDip;
+				float thin = 1.0 - min((1.0 - exp(-3.0 * uAir / max(yS + 0.035, 0.035))) / 0.95, 1.0);
+				float night = max(1.0 - smoothstep(-0.2, 0.02, uSun.y), smoothstep(0.55, 0.95, thin));
+				if (night > 0.0 && yS > 0.0) {
 					vec2 g = floor(vec2(atan(d.z, d.x), asin(d.y)) * 380.0);
 					float s = h21(g);
 					c += vec3(step(0.9975, s) * (s - 0.9975) * 400.0) * night;
