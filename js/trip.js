@@ -184,7 +184,7 @@ function globeUniforms(P) {
 		uSunD: { value: new THREE.Vector3(0, 1, 0) },
 		uLow: { value: c('low') }, uHigh: { value: c('high') }, uRock: { value: c('rock') }, uSand: { value: c('sand') },
 		uSnow: { value: c('snow') }, uWater: { value: c('water') }, uShal: { value: c('shal') }, uSkyH: { value: c('skyH') },
-		uK: { value: new THREE.Vector4(sea, +P.gas, +P.real, +P.lava) },
+		uK: { value: new THREE.Vector4(sea, +P.gas, P.bare ? 1 : 0, +P.lava) },
 		uK2: { value: new THREE.Vector4(+P.ice, +P.clouds * (+P.atm > 0.3 ? 1 : 0), Math.min(+P.atm, 1), Math.min(+P.snow * 0.45, 1.5)) },
 		uSeed: { value: new THREE.Vector3(Math.random() * 50, Math.random() * 50, Math.random() * 50) },
 		uT: { value: 0 },

@@ -93,6 +93,9 @@ class Precip {
 		this.mesh.visible = amt > 0.002;
 		if (kind === 'neve') {
 			u.uFall.value.set(0.6, -1.3, 0.3); u.uWid.value = 0.035; u.uExp.value = 0.012; u.uWob.value = 0.6; u.uOp.value = 0.8; u.uBox.value = 55;
+		} else if (kind === 'metano') {
+			// Titan: big drops falling slowly in the thick air
+			u.uFall.value.set(0.3, -1.6, 0.2); u.uWid.value = 0.03; u.uExp.value = 0.06; u.uWob.value = 0.2; u.uOp.value = 0.4; u.uBox.value = 60;
 		} else if (kind === 'sabbia') {
 			u.uFall.value.set(14, -0.4, 5); u.uWid.value = 0.02; u.uExp.value = 0.02; u.uWob.value = 1.5; u.uOp.value = 0.45; u.uBox.value = 60;
 		} else {
@@ -258,6 +261,77 @@ function glowPoints(n, init, kind, col, add, size, S) {
 	return pts;
 }
 
+// ------------------------------------------------------------------ herds on the ground
+const HERD_VERT = /* glsl */ `
+attribute float leg;     // 0 body, ±1 front legs, ±2 back legs (sign: side)
+uniform float uT;
+varying vec3 vN;
+void main() {
+	vec3 p = position;
+	float ph = instanceMatrix[3].x * 0.31 + instanceMatrix[3].z * 0.17;
+	if (abs(leg) > 0.5) {
+		// legs swing in pairs (a walk), from the hip
+		float s = sin(uT * 5.0 + ph + (abs(leg) > 1.5 ? 3.1416 : 0.0) + (leg > 0.0 ? 0.0 : 3.1416));
+		p.z += s * 0.25 * (1.0 - clamp(p.y / 0.9, 0.0, 1.0));
+	} else {
+		p.y += abs(sin(uT * 5.0 + ph)) * 0.04;
+	}
+	vN = normalize(mat3(modelMatrix * instanceMatrix) * normal);
+	gl_Position = projectionMatrix * viewMatrix * modelMatrix * instanceMatrix * vec4(p, 1.0);
+}`;
+const HERD_FRAG = /* glsl */ `
+precision highp float;
+uniform vec3 uCol;
+uniform vec3 uSunD;
+uniform vec3 uSunC;
+uniform vec3 uSky;
+uniform float uGlow;
+varying vec3 vN;
+void main() {
+	vec3 n = normalize(vN);
+	vec3 c = uCol * (uSunC * max(dot(n, uSunD), 0.0) * 2.2 + uSky * (0.6 + 0.4 * n.y)) + uCol * uGlow;
+	gl_FragColor = vec4(c, 1.0);
+}`;
+
+function herdGeometry(tall) {
+	// a simple four-legged animal: body, neck and head, four legs ("leg" says which)
+	const parts = [];
+	const box = (w, h, d, x, y, z, leg) => {
+		const g = new THREE.BoxGeometry(w, h, d);
+		g.translate(x, y, z);
+		const n = g.attributes.position.count;
+		g.setAttribute('leg', new THREE.Float32BufferAttribute(new Array(n).fill(leg), 1));
+		parts.push(g);
+	};
+	const L = tall ? 1.5 : 1.0;
+	box(0.8, 0.7, 1.9, 0, 0.9 * L + 0.35, 0, 0);
+	box(0.32, 0.6, 0.35, 0, 1.25 * L + 0.4, -0.95, 0);
+	box(0.36, 0.34, 0.6, 0, 1.45 * L + 0.55, -1.2, 0);
+	for (const [x, z, l] of [[-0.28, -0.7, -1], [0.28, -0.7, 1], [-0.28, 0.7, -2], [0.28, 0.7, 2]]) box(0.18, 0.9 * L, 0.2, x, 0.45 * L, z, l);
+	// merge
+	const pos = [], nor = [], leg = [], idx = [];
+	for (const g of parts) {
+		const b = pos.length / 3;
+		pos.push(...g.attributes.position.array);
+		nor.push(...g.attributes.normal.array);
+		leg.push(...g.attributes.leg.array);
+		for (const i of g.index.array) idx.push(i + b);
+	}
+	const g = new THREE.BufferGeometry();
+	g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+	g.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3));
+	g.setAttribute('leg', new THREE.Float32BufferAttribute(leg, 1));
+	g.setIndex(idx);
+	return g;
+}
+
+const HERDS = {
+	verde: { col: '#5a3f2a', name: 'Una mandria al pascolo' }, terra: { col: '#4e3826', name: 'Una mandria al pascolo' },
+	monti: { col: '#8a7f70', name: 'Un gregge di capre di montagna' }, oceano: { col: '#9a7b55', name: 'Un branco lungo la costa' },
+	deserto: { col: '#c09462', name: 'Una carovana di animali del deserto', tall: true },
+	alieno: { col: '#3fb6e8', name: 'Creature luminose in cammino', tall: true, glow: 0.5 },
+};
+
 // ------------------------------------------------------------------ places to discover
 const POI_NAMES = {
 	0: ['Un monolito solitario', 'Un monolito nero piantato nel terreno', 'Una stele di pietra levigata'],
@@ -359,6 +433,8 @@ export class World {
 		if (air && +P.clouds > 0.05 && P.id !== 'venere') this.kinds.push('nuvoloso', +P.ice > 0.5 ? 'neve' : 'pioggia', 'temporale');
 		if (air && +P.ice > 0.5) this.kinds.push('neve');
 		if ((P.id === 'marte' || P.id === 'deserto')) this.kinds.push('tempesta di sabbia');
+		if (P.id === 'venere') this.kinds.push('fulmini tra le nubi');
+		if (P.id === 'titano') this.kinds.push('pioggia di metano');
 		if (+P.gas > 0.5) this.kinds.push('temporale');
 		this.mode = 'automatico';
 		this.state = 'sereno';
@@ -387,6 +463,21 @@ export class World {
 		this.poi = null;
 		this.poiT = rnd(25, 50);
 		this.poiHist = [];
+		// herds walking on the ground
+		this.herd = null;
+		this.herdT = rnd(20, 45);
+		const hk = HERDS[P.id];
+		if (hk) {
+			this.herdMat = new THREE.ShaderMaterial({
+				uniforms: { uT: { value: 0 }, uCol: { value: new THREE.Color(hk.col) }, uSunD: ATMO_UNIFORMS.uSun, uSunC: ATMO_UNIFORMS.uSunCol, uSky: { value: new THREE.Color() }, uGlow: { value: hk.glow || 0 } },
+				vertexShader: HERD_VERT, fragmentShader: HERD_FRAG,
+			});
+			this.herdMesh = new THREE.InstancedMesh(herdGeometry(hk.tall), this.herdMat, 30);
+			this.herdMesh.count = 0;
+			this.herdMesh.frustumCulled = false;
+			this.herdMesh.layers.set(3);
+			scene.add(this.herdMesh);
+		}
 		// other ships
 		this.traffic = null;
 		this.trafficT = rnd(60, 120);
@@ -406,6 +497,8 @@ export class World {
 			case 'neve': return { cov: 0.7, rain: 0.8, storm: 0.35, dust: 0 };
 			case 'temporale': return { cov: 0.85, rain: 1, storm: 1, dust: 0 };
 			case 'tempesta di sabbia': return { cov: c0 * 0.5, rain: 0.8, storm: 0, dust: 1 };
+			case 'fulmini tra le nubi': return { cov: c0, rain: 0, storm: 1, dust: 0 };
+			case 'pioggia di metano': return { cov: c0, rain: 0.7, storm: 0.15, dust: 0 };
 			default: return { cov: c0 * 0.7, rain: 0, storm: 0, dust: 0 };
 		}
 	}
@@ -426,10 +519,10 @@ export class World {
 		for (const key of ['cov', 'rain', 'storm', 'dust']) this.cur[key] += (tg[key] - this.cur[key]) * k;
 		const w = this.cur;
 		this.clouds.setWeather(w.cov, w.storm);
-		const kind = this.state === 'neve' || (this.state !== 'tempesta di sabbia' && +P.ice > 0.5) ? 'neve' : this.state === 'tempesta di sabbia' ? 'sabbia' : 'pioggia';
+		const kind = this.state === 'pioggia di metano' ? 'metano' : this.state === 'neve' || (this.state !== 'tempesta di sabbia' && +P.ice > 0.5) ? 'neve' : this.state === 'tempesta di sabbia' ? 'sabbia' : 'pioggia';
 		// rain only under the clouds; snow and dust everywhere near the ground
 		const camY = camera.position.y;
-		const under = kind === 'pioggia' ? 1 - ss(1300, 1700, camY) : 1 - ss(2500, 4000, camY - this.wl);
+		const under = kind === 'pioggia' && this.clouds.on ? 1 - ss(1300, 1700, camY) : 1 - ss(2500, 4000, camY - this.wl);
 		this.precip.set(kind, (+P.gas > 0.5 ? 0 : w.rain) * under);
 		const u = this.precip.mat.uniforms;
 		u.uCamW.value.copy(camera.position);
@@ -438,6 +531,7 @@ export class World {
 		const sky = ATMO_UNIFORMS;
 		if (kind === 'neve') u.uCol.value.setRGB(1, 1, 1).multiplyScalar(0.3 + 0.7 * Math.min(sky.uSunCol.value.r + 0.3, 1));
 		else if (kind === 'sabbia') u.uCol.value.set(P.col.sand).multiplyScalar(0.7);
+		else if (kind === 'metano') u.uCol.value.set(P.col.skyH).multiplyScalar(0.5);
 		else u.uCol.value.copy(sky.uSkyH.value).multiplyScalar(0.6).addScalar(0.08);
 		// ---- the sky, the light and the haze follow the weather
 		if (this.base) {
@@ -453,6 +547,7 @@ export class World {
 				sky.uSkyZ.value.lerp(dc.clone().multiplyScalar(0.7), w.dust * 0.5);
 			}
 			sky.uFogD.value = b.fog * (1 + 2.2 * w.rain * (kind === 'sabbia' ? 0 : 1) + 6 * w.dust);
+			if (P.id === 'venere') sky.uSunCol.value.copy(b.sun);
 			// a flash of lightning lights up the whole sky for a moment
 			if (this.flash > 0.01) {
 				const f = 1 + this.flash * 5;
@@ -473,7 +568,9 @@ export class World {
 			const a = rnd(0, Math.PI * 2), d = rnd(1500, 9000);
 			const x = camera.position.x + Math.cos(a) * d, z = camera.position.z + Math.sin(a) * d;
 			const g = +P.gas > 0.5 ? camera.position.y - rnd(300, 900) : Math.max(H.h(x + origin.x, z + origin.y, 5), this.wl);
-			const top = new THREE.Vector3(x, +P.gas > 0.5 ? g + 700 : 1550, z), bottom = new THREE.Vector3(x + rnd(-200, 200), g, z + rnd(-200, 200));
+			const inCloud = +P.gas > 0.5 || P.id === 'venere';
+			const gy = P.id === 'venere' ? camera.position.y + rnd(1500, 3500) : g;
+			const top = new THREE.Vector3(x, inCloud ? gy + 700 : 1550, z), bottom = new THREE.Vector3(x + rnd(-200, 200), gy, z + rnd(-200, 200));
 			if (this.bolt) { this.scene.remove(this.bolt); this.bolt.geometry.dispose(); }
 			this.bolt = new THREE.Mesh(boltGeometry(top, bottom, camera.position), this.boltMat);
 			this.bolt.frustumCulled = false;
@@ -498,6 +595,13 @@ export class World {
 			if (d > 9000 || (behind && d > 3000)) { this.scene.remove(this.fx.pts); this.fx = null; this.flockT = rnd(40, 80); }
 			else if (d < 5000) this.label = this.fx.name;
 		}
+		// ---- herds
+		if (this.herdMesh) {
+			this.herdMat.uniforms.uT.value = this.t;
+			this.herdMat.uniforms.uSky.value.copy(sky.uSkyH.value).multiplyScalar(0.45);
+			if (!this.herd && (this.herdT -= dt) <= 0) this._spawnHerd(flight, H);
+			if (this.herd) this._stepHerd(dt, flight, origin, H);
+		}
 		// ---- places to discover
 		if (!this.poi && (this.poiT -= dt) <= 0) this._spawnPoi(flight, H);
 		if (this.poi) {
@@ -519,7 +623,7 @@ export class World {
 		const fx = P.fx;
 		const ahead = flight.fwd.clone().setY(0).normalize();
 		const side = new THREE.Vector3(-ahead.z, 0, ahead.x);
-		if (+P.real > 0.5) {
+		if (P.bare) {
 			if (!fx || (fx === 'devil' && day < 0.3)) { this.flockT = 1e9; return; }
 			const D = flight.speed * 9 + 900;
 			const c = flight.pos.clone().addScaledVector(ahead, D).addScaledVector(side, (Math.random() < 0.5 ? -1 : 1) * rnd(200, 450));
@@ -586,6 +690,45 @@ export class World {
 		const behind = this._v.set(f.c.x - flight.pos.x, 0, f.c.z - flight.pos.z).dot(flight.fwd) < 0;
 		if (d > 7000 || (behind && d > 2500)) { this.flock = null; this.birds.count = 0; this.flockT = rnd(35, 75); }
 		else if (d < 1800) this.label = 'Uno stormo in volo';
+	}
+
+	_spawnHerd(flight, H) {
+		const ahead = flight.fwd.clone().setY(0).normalize();
+		const side = new THREE.Vector3(-ahead.z, 0, ahead.x);
+		for (let tries = 0; tries < 5; tries++) {
+			const c = flight.pos.clone().addScaledVector(ahead, flight.speed * 8 + 700).addScaledVector(side, rnd(-250, 250));
+			const h = H.h(c.x, c.z, 6);
+			const hx = H.h(c.x + 20, c.z, 6), hz = H.h(c.x, c.z + 20, 6);
+			if ((this.P.waterOn && h < this.wl + 3) || Math.hypot(hx - h, hz - h) > 9) continue;
+			const n = Math.floor(rnd(12, 28));
+			const a = rnd(0, Math.PI * 2);
+			this.herd = { c, dir: a, n, m: Array.from({ length: n }, () => ({ o: new THREE.Vector2(rnd(-1, 1) * 35, rnd(-1, 1) * 35), k: rnd(0.85, 1.2), y: h, ph: Math.random() })) };
+			this.herdMesh.count = n;
+			return;
+		}
+		this.herdT = 15;
+	}
+
+	_stepHerd(dt, flight, origin, H) {
+		const hd = this.herd;
+		hd.dir += Math.sin(this.t * 0.05) * 0.05 * dt;
+		const v = 1.2;
+		hd.c.x += Math.sin(hd.dir) * v * dt;
+		hd.c.z += Math.cos(hd.dir) * v * dt;
+		const upd = (Math.floor(this.t * 20) % 3) === 0;
+		for (let i = 0; i < hd.n; i++) {
+			const b = hd.m[i];
+			const x = hd.c.x + b.o.x, z = hd.c.z + b.o.y;
+			if (upd || b.y === undefined) b.y = H.h(x, z, 6);
+			this._q.setFromAxisAngle(this._v.set(0, 1, 0), hd.dir + Math.PI + Math.sin(this.t * 0.2 + b.ph * 9) * 0.3);
+			this._m.compose(new THREE.Vector3(x - origin.x, b.y - 0.1, z - origin.y), this._q, new THREE.Vector3(b.k, b.k, b.k));
+			this.herdMesh.setMatrixAt(i, this._m);
+		}
+		this.herdMesh.instanceMatrix.needsUpdate = true;
+		const d = Math.hypot(hd.c.x - flight.pos.x, hd.c.z - flight.pos.z);
+		const behind = this._v.set(hd.c.x - flight.pos.x, 0, hd.c.z - flight.pos.z).dot(flight.fwd) < 0;
+		if (d > 7000 || (behind && d > 2000)) { this.herd = null; this.herdMesh.count = 0; this.herdT = rnd(45, 100); }
+		else if (d < 1500) this.label = HERDS[this.P.id].name;
 	}
 
 	_spawnPoi(flight, H) {

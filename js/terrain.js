@@ -83,6 +83,24 @@ uniform float uWl;
 uniform vec4 uKind;            // gas giant, lava, glowing moss, cracks (lineae)
 uniform vec3 uPal[4];          // gas bands / cracks: low, rock, high, sand (linear)
 uniform float uAmp;            // relief of the planet (m)
+uniform float uFarm;           // farmland on this world (0 none)
+
+// the same value noise as noise.js (vn), so the fields drawn here and the trees placed by the
+// worker agree on where the fields are
+float hshG(vec2 p) {
+	uint qx = uint(int(floor(p.x))), qy = uint(int(floor(p.y)));
+	uint h = (qx * 1597334677u) ^ (qy * 3812015801u);
+	h = (h ^ (h >> 16u)) * 2146121005u;
+	h = (h ^ (h >> 15u)) * 2221713035u;
+	h = h ^ (h >> 16u);
+	return float(h >> 8u) / 16777216.0;
+}
+float vnG(vec2 p) {
+	vec2 i = floor(p), f = fract(p);
+	vec2 u = f * f * (3.0 - 2.0 * f);
+	float a = hshG(i), b = hshG(i + vec2(1, 0)), c = hshG(i + vec2(0, 1)), d = hshG(i + vec2(1, 1));
+	return mix(mix(a, b, u.x), mix(c, d, u.x), u.y) * 2.0 - 1.0;
+}
 varying vec3 vRel;
 varying vec3 vN;
 varying vec4 vSpl;
@@ -163,6 +181,31 @@ void main() {
 	col = mix(avg, col, near);
 	col *= 0.78 + 0.44 * mac;
 	vec2 pu = pa / 40.0;   // design units of the old app
+	if (uFarm > 0.0) {
+		// farmland: in the low, gentle land, patches of fields in rows, with hedges between them
+		// (and woods among them, where the worker puts many trees)
+		float hn = vH / max(uAmp, 1.0);
+		float ny = normalize(vN).y;
+		float zone = uFarm * smoothstep(0.78, 0.88, ny) * (1.0 - smoothstep(0.36, 0.5, hn)) * smoothstep(3.0, 12.0, vH - uWl);
+		zone = min(zone * 1.6, 1.0) * smoothstep(-0.38, -0.12, vnG(pa * 0.00016 + 17.0) + 0.25 * (uFarm - 0.7));
+		float wn = vnG(pa * 0.0009 + 31.0) * 0.62 + vnG(pa * 0.0035 + 7.0) * 0.28 + vnG(pa * 0.012 + 2.0) * 0.1;
+		float fields = smoothstep(0.45, 0.55, zone) * (1.0 - smoothstep(0.3, 0.36, wn));
+		if (fields > 0.0) {
+			vec2 big = floor(pa / 1400.0);
+			float ang = hshG(big + 7.0) * 3.1416;
+			vec2 lp = mat2(cos(ang), -sin(ang), sin(ang), cos(ang)) * pa;
+			vec2 sz = vec2(70.0 + 70.0 * hshG(big + 3.0), 45.0 + 50.0 * hshG(big + 5.0));
+			vec2 cell = floor(lp / sz), f = fract(lp / sz);
+			float k = hshG(cell + 11.0);
+			vec3 crop = k < 0.25 ? vec3(0.55, 0.47, 0.17) : k < 0.5 ? vec3(0.22, 0.33, 0.09) : k < 0.68 ? vec3(0.14, 0.24, 0.07) : k < 0.84 ? vec3(0.3, 0.2, 0.11) : vec3(0.42, 0.37, 0.2);
+			float px = max(dist * 0.0015, 0.3);
+			float rows = 0.94 + 0.06 * sin(lp.x / 2.6 * 6.2832) * (1.0 - smoothstep(150.0, 600.0, dist));
+			vec2 e = min(f, 1.0 - f) * sz;
+			float hedge = 1.0 - smoothstep(1.2, 1.2 + px * 2.0, min(e.x, e.y));
+			vec3 fc = mix(crop * rows * (0.9 + 0.2 * vnoise(pa * 0.05)), vec3(0.08, 0.15, 0.05), hedge * (1.0 - smoothstep(1500.0, 5000.0, dist)));
+			col = mix(col, fc, fields);
+		}
+	}
 	if (uKind.x > 0.5) {
 		// gas giant: no ground, the tops of the clouds in bands
 		float b = pu.y * 0.09 + (vnoise(pu * 0.06 + 3.0) * 2.0 - 1.0) * 2.5 + vH / 40.0 * 0.6;
@@ -252,6 +295,7 @@ export class Terrain {
 				uKind: { value: new THREE.Vector4(+planet.gas > 0.5 ? 1 : 0, +planet.lava > 0.5 ? 1 : 0, +planet.biolum > 0.5 ? 1 : 0, +(planet.lineae || 0)) },
 				uPal: { value: ['low', 'rock', 'high', 'sand'].map((k) => new THREE.Color(planet.col[k])) },
 				uAmp: { value: +planet.amp * 40 },
+				uFarm: { value: +(planet.farm || 0) },
 				uMorph: { value: new THREE.Vector2() },
 				uTileO: { value: new THREE.Vector3() },
 			},

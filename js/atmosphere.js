@@ -190,8 +190,26 @@ export function makeSky() {
 					vec3 c = vec3(0.55, 0.54, 0.53) * (0.8 + 0.4 * fbm2(n.xy * 6.0));
 					return mix(c, vec3(0.32, 0.18, 0.12), smoothstep(0.55, 0.8, lat));
 				}
-				// a small dark moon full of craters (Phobos)
-				return vec3(0.28, 0.25, 0.23) * (0.7 + 0.6 * fbm2(n.xy * 11.0));
+				if (kind < 5.5) {
+					// a small dark moon full of craters (Phobos)
+					return vec3(0.28, 0.25, 0.23) * (0.7 + 0.6 * fbm2(n.xy * 11.0));
+				}
+				if (kind < 6.5) {
+					// Neptune: deep blue, faint bands, a dark spot and white streaks
+					float b = lat * 6.0 + fbm2(vec2(q.x * 2.0, lat * 6.0)) * 0.5;
+					vec3 c = mix(vec3(0.16, 0.3, 0.78), vec3(0.24, 0.42, 0.9), 0.5 + 0.5 * sin(b * 2.5));
+					c = mix(c, vec3(0.07, 0.12, 0.4), 1.0 - smoothstep(0.08, 0.12, length((q - vec2(-0.3, 0.25)) * vec2(0.7, 1.0))));
+					return mix(c, vec3(0.9), smoothstep(0.75, 0.9, fbm2(vec2(q.x * 3.0, lat * 20.0))) * 0.6);
+				}
+				if (kind < 7.5) {
+					// Pluto: beige and dark red ground, the bright "heart"
+					vec3 c = mix(vec3(0.75, 0.62, 0.5), vec3(0.4, 0.2, 0.13), smoothstep(0.4, 0.7, fbm2(n.xy * 3.0)));
+					float heart = 1.0 - smoothstep(0.25, 0.32, length((q - vec2(0.25, -0.15)) * vec2(1.0, 1.25)));
+					return mix(c, vec3(0.92, 0.9, 0.86), heart);
+				}
+				// the Moon: grey highlands and darker seas
+				vec3 c = vec3(0.62, 0.61, 0.59) * (0.85 + 0.25 * fbm2(n.xy * 8.0));
+				return mix(c, vec3(0.32, 0.31, 0.3), smoothstep(0.5, 0.62, fbm2(n.xy * 2.2 + 3.0)) * 0.8);
 			}
 			void main() {
 				vec3 d = normalize(vDir);

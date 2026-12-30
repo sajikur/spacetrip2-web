@@ -240,7 +240,7 @@ function makeShape(kind, pal, lod) {
 function plan(P) {
 	const id = P.id;
 	if (+P.gas > 0.5) return [];
-	if (+P.real > 0.5) {
+	if (P.bare) {
 		if (id === 'plutone') return [['iceblock', 0.22, 0.55, -1e9, 2]];
 		if (id === 'titano') return [['cobble', 0.9, 0.82, 4, 2], ['boulder', 0.05, 0.6, 4, 2]];
 		if (id === 'europa' || id === 'encelado') return [['ice', 0.08, 0.7, -1e9, 2]];
@@ -248,6 +248,7 @@ function plan(P) {
 	}
 	const T = {
 		verde: [['broad', 0.55, 0.82, 4, 0.55], ['pine', 0.35, 0.78, 30, 0.8], ['boulder', 0.05, 0.5, 2, 2]],
+		terra: [['broad', 0.6, 0.82, 4, 0.5], ['pine', 0.45, 0.76, 40, 0.85], ['palm', 0.12, 0.88, 1.5, 0.12], ['boulder', 0.05, 0.5, 2, 2]],
 		monti: [['pine', 0.55, 0.75, 6, 0.62], ['boulder', 0.12, 0.45, 2, 2]],
 		oceano: [['palm', 0.4, 0.85, 1.5, 0.25], ['broad', 0.35, 0.8, 15, 0.7]],
 		deserto: [['cactus', 0.1, 0.85, -1e9, 0.5], ['bush', 0.16, 0.8, -1e9, 0.6], ['boulder', 0.1, 0.5, -1e9, 2]],

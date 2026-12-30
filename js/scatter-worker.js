@@ -34,6 +34,19 @@ function patch(x, z) {
 
 const TREES = ['broad', 'pine', 'palm', 'mush'];
 
+// farmland (the same masks as the ground's shader): 0 wild land, 1 fields, 2 woods among fields
+function farm(ax, az, h, ny) {
+	const f = +(P.farm || 0);
+	if (f <= 0) return 0;
+	const hn = h / (H.amp * 40);
+	let zone = f * ss(0.78, 0.88, ny) * (1 - ss(0.36, 0.5, hn)) * ss(3, 12, h - H.waterLevel());
+	zone = Math.min(zone * 1.6, 1) * ss(-0.38, -0.12, vn(ax * 0.00016 + 17, az * 0.00016 + 17) + 0.25 * (f - 0.7));
+	if (zone < 0.5) return 0;
+	const wn = vn(ax * 0.0009 + 31, az * 0.0009 + 31) * 0.62 + vn(ax * 0.0035 + 7, az * 0.0035 + 7) * 0.28 + vn(ax * 0.012 + 2, az * 0.012 + 2) * 0.1;
+	return wn > 0.33 ? 2 : 1;
+}
+let P = {};
+
 function chunk(cx, cz) {
 	const wl = H.waterLevel();
 	const amp = H.amp * 40;
@@ -44,9 +57,16 @@ function chunk(cx, cz) {
 			const ix = Math.floor(cx * n) + i, iz = Math.floor(cz * n) + j;
 			const ax = (ix + hash(ix, iz, 1)) * CELL, az = (iz + hash(ix, iz, 2)) * CELL;
 			const pm = patch(ax, az);
+			let fm = 0;
+			if (+(P.farm || 0) > 0) {
+				const h0 = H.h(ax, az, 6), gx = H.h(ax + 12, az, 6), gz = H.h(ax, az + 12, 6);
+				fm = farm(ax, az, h0, 12 / Math.sqrt(144 + (gx - h0) * (gx - h0) + (gz - h0) * (gz - h0)));
+			}
 			for (let vi = 0; vi < plan.length; vi++) {
 				const k = plan[vi];
-				const dens = TREES.includes(k.kind) ? k.dens * (0.25 + 1.5 * pm * pm) : k.dens;
+				let dens = TREES.includes(k.kind) ? k.dens * (0.25 + 1.5 * pm * pm) : k.dens;
+				if (TREES.includes(k.kind) && fm === 1) continue;
+				if (TREES.includes(k.kind) && fm === 2) dens = 0.95;
 				if (hash(ix, iz, 10 + vi) >= dens) continue;
 				// the group: a few of the same kind around the cell's point
 				const cnt = k.kind === 'cobble' ? 8 + Math.floor(hash(ix, iz, 5) * 6)
@@ -78,6 +98,7 @@ self.onmessage = (e) => {
 	const m = e.data;
 	if (m.type === 'planet') {
 		H = new Heights(m.planet, m.seed);
+		P = m.planet;
 		plan = m.plan;
 		seed = m.hseed | 0;
 	} else if (m.type === 'chunk') {

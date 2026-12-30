@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#0b1220">
+<title>Spacetrip</title>
+<link rel="icon" type="image/png" href="index.icon.png">
+<link rel="apple-touch-icon" href="index.apple-touch-icon.png">
+<meta name="author" content="Mario Spiezio">
+<style>
+	[hidden] { display: none !important; }
+	html, body { margin: 0; height: 100%; background: #000; overflow: hidden; touch-action: none; user-select: none; -webkit-user-select: none; font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+	#c { position: fixed; inset: 0; width: 100%; height: 100%; display: block; }
+	.hud { position: fixed; color: #f2f6ff; text-shadow: 0 1px 2px rgba(0,0,0,.7); pointer-events: none; }
+	#left { top: max(10px, env(safe-area-inset-top)); left: max(16px, env(safe-area-inset-left)); display: flex; flex-direction: column; gap: 8px; align-items: flex-start; }
+	#meta { font-size: clamp(11px, 3.4vh, 14px); line-height: 1.45; white-space: pre; }
+	#bar { position: fixed; top: 10px; right: 12px; display: flex; flex-wrap: wrap; gap: 8px; justify-content: flex-end; max-width: 70vw; }
+	#bar button { background: rgba(8,13,22,.58); color: #f2f6ff; border: 0; border-radius: 12px; padding: min(9px, 1.6vh) min(14px, 2.2vh); font-size: clamp(11px, 3.6vh, 15px); }
+	#bar button:active { background: rgba(30,46,70,.8); }
+	#event { font-size: clamp(11px, 3.4vh, 14px); color: #ffe7a8; min-height: 1em; }
+	#perf { font-size: clamp(10px, 3vh, 12.5px); line-height: 1.5; white-space: pre; background: rgba(4,7,14,.78); padding: 10px 14px; border-radius: 12px; }
+	#joy { position: fixed; left: 5vw; bottom: 8vh; width: min(170px, 42vh); height: min(170px, 42vh); border-radius: 50%; border: 2px solid rgba(255,255,255,.35); background: rgba(255,255,255,.06); touch-action: none; }
+	#knob { position: absolute; left: 30%; top: 30%; width: 40%; height: 40%; border-radius: 50%; background: rgba(255,255,255,.28); pointer-events: none; }
+	#thr-box { position: fixed; right: 4vw; bottom: 8vh; height: min(200px, 46vh); width: 54px; display: flex; flex-direction: column; align-items: center; color: #f2f6ff; font-size: 12px; text-shadow: 0 1px 2px #000; }
+	#thr { writing-mode: vertical-lr; direction: rtl; height: calc(100% - 18px); width: 40px; accent-color: #9cc8ff; }
+	#credit { bottom: 8px; left: 16px; font-size: 11px; opacity: .55; }
+	#planets { position: fixed; inset: 6vh 8vw; background: rgba(6,10,18,.92); border-radius: 16px; color: #f2f6ff; padding: 14px 16px; display: flex; flex-direction: column; gap: 10px; z-index: 5; }
+	#pl-head { display: flex; justify-content: space-between; align-items: center; font-size: clamp(13px, 4vh, 17px); }
+	#pl-head button, #pl-list button { background: rgba(255,255,255,.08); color: #f2f6ff; border: 0; border-radius: 10px; padding: 8px 12px; font-size: clamp(11px, 3.4vh, 14px); text-align: left; }
+	#pl-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 8px; overflow-y: auto; }
+	#pl-list button.cur { background: rgba(120,170,255,.35); }
+	#pl-list small { display: block; opacity: .7; font-size: .85em; }
+	#orbit { position: fixed; left: 50%; bottom: 10vh; transform: translateX(-50%); display: flex; gap: 10px; align-items: center; background: rgba(6,10,18,.75); color: #f2f6ff; padding: 10px 14px; border-radius: 14px; font-size: clamp(12px, 3.6vh, 15px); z-index: 4; }
+	#orbit button { background: rgba(120,170,255,.3); color: #fff; border: 0; border-radius: 10px; padding: 8px 12px; font-size: inherit; }
+	#fade { position: fixed; inset: 0; background: #000; opacity: 0; pointer-events: none; transition: opacity .45s; z-index: 8; }
+	#info { position: fixed; inset: 8vh 12vw; background: rgba(6,10,18,.93); border-radius: 16px; color: #f2f6ff; padding: 14px 18px; display: flex; flex-direction: column; gap: 10px; z-index: 5; overflow-y: auto; font-size: clamp(12px, 3.6vh, 15px); line-height: 1.45; }
+	#info .small, #lock .small { opacity: .6; font-size: .85em; }
+	#lock { position: fixed; inset: 0; z-index: 9; background: radial-gradient(#13233d, #04070d); color: #f2f6ff; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; text-align: center; padding: 16px; font-size: clamp(12px, 3.8vh, 16px); }
+	#lock h1 { margin: 0; font-size: 28px; }
+	#lk-id { font-family: ui-monospace, monospace; font-size: 1.3em; letter-spacing: .06em; user-select: text; -webkit-user-select: text; }
+	#lock input { width: min(520px, 80vw); padding: 9px 12px; border-radius: 10px; border: 0; font-family: ui-monospace, monospace; font-size: 1em; text-transform: uppercase; }
+	#lock button { background: rgba(120,170,255,.35); color: #fff; border: 0; border-radius: 10px; padding: 8px 16px; font-size: 1em; }
+	#lk-msg { color: #ffc0a0; min-height: 1.2em; }
+	#load { position: fixed; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; background: radial-gradient(#13233d, #04070d); color: #f2f6ff; gap: 14px; }
+	#load h1 { margin: 0; font-weight: 600; font-size: 30px; letter-spacing: .02em; }
+	#load-msg { opacity: .8; font-size: 15px; }
+</style>
+<script type="importmap">
+{ "imports": { "three": "./js/three/three.module.js" } }
+</script>
+</head>
+<body>
+<canvas id="c"></canvas>
+<div id="left" class="hud"><div id="meta"></div><div id="event"></div><div id="perf" hidden></div></div>
+<div id="bar">
+	<button id="b-planet">Pianeta</button>
+	<button id="b-mode">Volo: automatico</button>
+	<button id="b-view">Vista: inseguimento</button>
+	<button id="b-time">Ora: mattina</button>
+	<button id="b-meteo">Meteo: automatico</button>
+	<button id="b-q">Qualità: automatica</button>
+	<button id="b-perf">Prestazioni</button>
+	<button id="b-sound">Suono: sì</button>
+	<button id="b-info">Info</button>
+	<button id="b-full">Schermo intero</button>
+</div>
+<div id="planets" hidden><div id="pl-head"><b>Scegli il pianeta</b><button id="pl-close">Chiudi</button></div><div id="pl-list"></div></div>
+<div id="orbit" hidden><div>In orbita</div><button id="o-dest">Scegli la destinazione</button><button id="o-back">Torna giù</button></div>
+<div id="fade"></div>
+<div id="info" hidden><div id="pl-head"><b id="in-name"></b><button id="in-close">Chiudi</button></div><div id="in-body"></div><div class="small">Spacetrip · ideato da Mario Spiezio</div></div>
+<div id="lock" hidden><h1>Spacetrip</h1><div>Per usare Spacetrip in questo browser serve il codice di attivazione.</div>
+<div>Codice di questo browser:</div><div id="lk-id">…</div><button id="lk-share">Invia l'ID</button>
+<input id="lk-code" placeholder="Codice di attivazione" autocomplete="off" autocapitalize="characters" spellcheck="false"><button id="lk-go">Sblocca</button><div id="lk-msg"></div>
+<div class="small">Ideato da Mario Spiezio</div></div>
+<div id="joy"><div id="knob"></div></div>
+<div id="thr-box"><span>Velocità</span><input id="thr" type="range" min="0" max="100" value="25"></div>
+<div id="credit" class="hud">Spacetrip · ideato da Mario Spiezio</div>
+<div id="load"><h1>Spacetrip</h1><div id="load-msg">Avvio…</div></div>
+<script src="js/nacl-fast.min.js"></script>
+<script type="module" src="js/main.js"></script>
+</body>
+</html>

@@ -5,7 +5,7 @@ import { ATMO_UNIFORMS, makeSky } from './atmosphere.js';
 import { Terrain } from './terrain.js';
 import { Water } from './water.js';
 import { Clouds, fullscreen } from './clouds.js';
-import { makeShip } from './ship.js';
+import { makeShip, EXHAUST } from './ship.js';
 import { SunShadow } from './shadows.js';
 import { Scatter } from './scatter.js';
 import { World } from './events.js';
@@ -149,6 +149,7 @@ async function start() {
 	const pid = new URLSearchParams(location.search).get('p') || 'verde';
 	const P = planets.find((p) => p.id === pid) || planets.find((p) => p.id === 'verde');
 	P.waterOn = +P.water > -1.0;
+	P.bare = +P.real > 0.5 && P.id !== 'terra' ? 1 : 0;   // a real world without life (not the Earth)
 	P.blue = new Uint8Array(await (await fetch('data/blue64.bin')).arrayBuffer());
 	const seed = [37.0 + Math.random() * 40, 11.0 + Math.random() * 40];
 	const H = new Heights(P, seed);
@@ -160,7 +161,7 @@ async function start() {
 	// ground, cliffs, shore, snow, patches of other ground (as in the old app)
 	const PH = ['t0_erba', 't1_roccia', 't2_sabbia', 't3_neve', 't4_terra', 't5_bruciato', 't6_pietraia'];
 	const lay = P.id === 'plutone' ? [6, 1, 3, 3, 1] : P.id === 'titano' ? [2, 1, 2, 3, 6]
-		: +P.real > 0.5 ? [4, 1, 2, 3, 6] : +P.lava > 0.5 ? [5, 1, 5, 3, 1] : +P.ice > 0.5 ? [3, 1, 3, 3, 1]
+		: P.bare ? [4, 1, 2, 3, 6] : +P.lava > 0.5 ? [5, 1, 5, 3, 1] : +P.ice > 0.5 ? [3, 1, 3, 3, 1]
 		: (+P.dunes > 0.2 || P.id === 'deserto') ? [2, 1, 2, 3, 4] : P.id === 'monti' ? [0, 1, 2, 3, 6] : [0, 1, 2, 3, 4];
 	const L = lay.map((i) => PH[i]);
 	const cols = await loadLayers(L.map((n) => `tex/${n}_col.jpg`), 1024, true);
@@ -171,7 +172,7 @@ async function start() {
 		const m = cols.means[i];
 		const t = new THREE.Color(pal[i].r / Math.max(m.r, 1e-3), pal[i].g / Math.max(m.g, 1e-3), pal[i].b / Math.max(m.b, 1e-3));
 		// rock keeps more of its own colour; bare worlds take the palette fully
-		const k = +P.real > 0.5 ? (i === 1 ? 0.7 : 0.95) : (i === 1 ? 0.45 : 0.7);
+		const k = P.bare ? (i === 1 ? 0.7 : 0.95) : (i === 1 ? 0.45 : 0.7);
 		t.setRGB(1 + (t.r - 1) * k, 1 + (t.g - 1) * k, 1 + (t.b - 1) * k);
 		tone.push(t);
 		mean.push(new THREE.Color(m.r * t.r, m.g * t.g, m.b * t.b));
@@ -309,6 +310,7 @@ async function start() {
 	const sunShadow = new SunShadow(2048, 520);
 	sunShadow.init(renderer);
 	let shipShade = 0;
+	let thrSm = 0.3;
 	scene.add(ship);
 	const flight = new Flight(H);
 	const chase = new ChaseCam(camera);
@@ -426,13 +428,17 @@ async function start() {
 	};
 	$('b-perf').onclick = () => { $('perf').hidden = !$('perf').hidden; };
 	// full screen (and, where the browser allows, the screen held landscape)
-	const fsEl = document.documentElement;
-	const isFs = () => !!(document.fullscreenElement || document.webkitFullscreenElement);
+	// inside the Spacetrip page (index.html) the full screen belongs to that page, so it stays on
+	// when the game starts again on another planet
+	let topDoc = document;
+	try { if (window.parent !== window && window.parent.document) topDoc = window.parent.document; } catch (e) { topDoc = document; }
+	const fsEl = topDoc.documentElement;
+	const isFs = () => !!(topDoc.fullscreenElement || topDoc.webkitFullscreenElement);
 	const fsLabel = () => { $('b-full').textContent = isFs() ? 'Esci dallo schermo intero' : 'Schermo intero'; };
 	if (!(fsEl.requestFullscreen || fsEl.webkitRequestFullscreen)) $('b-full').hidden = true;
 	$('b-full').onclick = async () => {
 		try {
-			if (isFs()) await (document.exitFullscreen || document.webkitExitFullscreen).call(document);
+			if (isFs()) await (topDoc.exitFullscreen || topDoc.webkitExitFullscreen).call(topDoc);
 			else {
 				await (fsEl.requestFullscreen || fsEl.webkitRequestFullscreen).call(fsEl, { navigationUI: 'hide' });
 				if (screen.orientation && screen.orientation.lock) screen.orientation.lock('landscape').catch(() => {});
@@ -440,8 +446,9 @@ async function start() {
 		} catch (e) { /* refused by the browser */ }
 		fsLabel();
 	};
-	document.addEventListener('fullscreenchange', () => { fsLabel(); setTimeout(resize, 60); });
-	document.addEventListener('webkitfullscreenchange', () => { fsLabel(); setTimeout(resize, 60); });
+	topDoc.addEventListener('fullscreenchange', () => { fsLabel(); setTimeout(resize, 60); });
+	topDoc.addEventListener('webkitfullscreenchange', () => { fsLabel(); setTimeout(resize, 60); });
+	fsLabel();
 	// keyboard on a computer: arrows or WASD steer, +/- the speed
 	const keys = new Set();
 	window.addEventListener('keydown', (e) => { keys.add(e.key.toLowerCase()); });
@@ -559,8 +566,12 @@ async function start() {
 		ship.position.set(flight.pos.x - origin.x, flight.pos.y, flight.pos.z - origin.y);
 		ship.quaternion.copy(flight.quat);
 		ship.visible = chase.view !== 'abitacolo';
-		const thrust = 0.5 + flight.speed / 400;
-		for (const p of ship.userData.plumes) p.scale.set(1, 1, thrust);
+		// the exhaust follows the throttle (quickly) and the speed (the jet is longer when fast)
+		thrSm += ((flight.ctl ? 1 : flight.throttle) - thrSm) * Math.min(dt * 4, 1);
+		EXHAUST.uThr.value = thrSm;
+		EXHAUST.uT.value += dt;
+		const thrust = 0.55 + 0.5 * thrSm + flight.speed / 1500;
+		for (const p of ship.userData.plumes) p.scale.set(0.85 + 0.3 * thrSm, 0.85 + 0.3 * thrSm, thrust);
 		sunLight.position.copy(ship.position).addScaledVector(ATMO_UNIFORMS.uSun.value, 100);
 		// is the ship in the shadow of a mountain? (a few looks along the way to the sun)
 		{
