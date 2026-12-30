@@ -10,6 +10,8 @@ import { SunShadow } from './shadows.js';
 import { Scatter } from './scatter.js';
 import { World } from './events.js';
 import { Trip } from './trip.js';
+import { gate } from './license.js';
+import { Sound } from './audio.js';
 import { Flight, ChaseCam } from './flight.js';
 
 const $ = (id) => document.getElementById(id);
@@ -139,6 +141,9 @@ async function start() {
 	const gl = renderer.getContext();
 	const timerExt = gl.getExtension('EXT_disjoint_timer_query_webgl2');
 
+	// the activation of this browser comes first (as in Spacetrip2's web version)
+	await gate();
+	const sound = new Sound();
 	status('Carico il pianeta…');
 	const planets = await (await fetch('data/planets.json')).json();
 	const pid = new URLSearchParams(location.search).get('p') || 'verde';
@@ -471,6 +476,17 @@ async function start() {
 		trip.arrive(flight);
 	}
 	$('o-dest').onclick = () => { plEl.hidden = false; };
+	$('b-sound').onclick = () => { sound.setOn(!sound.on); $('b-sound').textContent = 'Suono: ' + (sound.on ? 'sì' : 'no'); };
+	$('b-info').onclick = () => {
+		$('in-name').textContent = (P.name || P.label) + (P.name ? ' · ' + P.label : '');
+		const facts = (P.facts || []).map((f) => `<li>${f}</li>`).join('');
+		const lab = (P.lab || []).filter((x) => x).join(' · ');
+		$('in-body').innerHTML = (facts ? `<ul>${facts}</ul>` : '') + (lab ? `<div>Paesaggi: ${lab}</div>` : '')
+			+ `<div>Meteo possibile: ${world.kinds.join(', ')}</div>`
+			+ `<div>Comandi: cerchio a sinistra per pilotare (frecce o WASD), barra a destra per la velocità (+ e −). Scegli un altro pianeta con «Pianeta»: la nave sale nello spazio e ci va passando dall'iperspazio. Salendo oltre 40 km arrivi in orbita.</div>`;
+		$('info').hidden = false;
+	};
+	$('in-close').onclick = () => { $('info').hidden = true; };
 	$('o-back').onclick = () => trip.back(flight);
 	const METEO = ['automatico', ...world.kinds];
 	$('b-meteo').hidden = world.kinds.length < 2;
@@ -580,6 +596,15 @@ async function start() {
 		if (!trip.phase && flight.pos.y > 39500) trip.go(null, flight);
 		const space = trip.step(dt, flight);
 		trip.plasma.visible = trip.plasmaMat.uniforms.uI.value > 0.01;
+		// the sounds
+		while (world.thunder.length && world.thunder[0].at <= world.t) sound.thunder(world.thunder.shift().dist);
+		sound.update({
+			speed: flight.speed, throttle: flight.throttle,
+			air: space ? 0 : ATMO_UNIFORMS.uAir.value,
+			rain: space ? 0 : world.precip.mat.uniforms.uAmt.value * (world.state === 'neve' ? 0.2 : 1),
+			hyper: trip.hyper.material.uniforms.uK.value,
+			plasma: trip.plasmaMat.uniforms.uI.value,
+		});
 		$('orbit').hidden = !(trip.phase === 'orbit' && !trip.target);
 		if (!started && (terrain.ready || now - t0 > 12000 || (arriving && now - t0 > 1500))) {
 			started = true;
