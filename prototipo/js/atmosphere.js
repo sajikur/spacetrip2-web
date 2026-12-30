@@ -33,6 +33,7 @@ export const ATMO_UNIFORMS = {
 	uRing: { value: 0.0 },          // the planet's own rings across the sky
 	uRingC: { value: new THREE.Color(0.9, 0.8, 0.65) },
 	uAurora: { value: 0.0 },
+	uHole: { value: new THREE.Vector4(0, 1, 0, 0) },   // a black hole in the sky: direction, angular size
 };
 
 export const ATMO_GLSL = /* glsl */ `
@@ -55,6 +56,7 @@ uniform float uInvR2;
 uniform float uAir;
 uniform float uDip;
 uniform float uEdge;
+uniform vec4 uHole;
 uniform float uSoft;
 uniform vec3 uSun2;
 uniform vec3 uSun2Col;
@@ -87,7 +89,7 @@ vec3 skyColor(vec3 dir) {
 	vec3 warm = uSunset * (0.7 + 0.6 * day);
 	c = mix(c, warm, low * t * (0.35 + 0.65 * side * side) * smoothstep(-0.25, 0.05, uSun.y));
 	// light scattered forward around the sun
-	c += uSunCol * (hgPhase(mu, 0.76) * 0.12 + hgPhase(mu, 0.3) * 0.05) * day * (0.6 + 0.8 * t);
+	c += uSunCol * (hgPhase(mu, 0.76) * 0.12 + hgPhase(mu, 0.3) * 0.05) * day * (0.6 + 0.8 * t) * (uHole.w > 0.0 ? 0.3 : 1.0);
 	// below the horizon: the haze colour
 	if (yS < 0.0) {
 		c = mix(c, hor * 0.85, smoothstep(0.0, -0.25, yS));
@@ -246,6 +248,31 @@ export function makeSky() {
 						float a = smoothstep(lo, lo + 0.05, el) * (1.0 - smoothstep(lo + 0.08, lo + 0.45, el)) * smoothstep(0.42, 0.7, cur) * rays;
 						vec3 ac = mix(vec3(0.15, 1.0, 0.45), vec3(0.6, 0.25, 0.9), smoothstep(lo + 0.1, lo + 0.4, el));
 						c += ac * a * 0.35 * nt * uAurora;
+					}
+				}
+				// a black hole low on the horizon: a dark disk, the bright ring of light bent round it,
+				// the glowing disk of matter falling in (brighter on the side coming towards us)
+				if (uHole.w > 0.0) {
+					vec3 hz = uHole.xyz;
+					vec3 hx = normalize(cross(hz, vec3(0.0, 1.0, 0.0)));
+					vec3 hy = cross(hx, hz);
+					float ca = dot(d, hz);
+					if (ca > 0.0) {
+						vec2 q = vec2(dot(d, hx), dot(d, hy)) / ca / tan(uHole.w);
+						float lq = length(q);
+						vec2 dq = vec2(q.x, (q.y + 0.08) / 0.2);
+						float rr = length(dq);
+						float disk = smoothstep(1.35, 1.7, rr) * (1.0 - smoothstep(3.0, 5.4, rr));
+						float sw = 0.55 + 0.45 * sin(atan(dq.y, dq.x) * 5.0 + rr * 3.0 - uTime * 0.5);
+						float dop = 1.0 + 0.7 * clamp(q.x / max(rr, 1e-3), -1.0, 1.0);
+						vec3 dc = mix(vec3(1.0, 0.42, 0.1), vec3(1.0, 0.92, 0.78), smoothstep(3.2, 1.5, rr)) * disk * sw * dop * 4.0;
+						float hole = 1.0 - smoothstep(0.97, 1.03, lq);
+						// the far side of the disk, bent over the top and under the bottom
+						float halo = smoothstep(1.02, 1.12, lq) * (1.0 - smoothstep(1.12, 1.85, lq));
+						vec3 hc = vec3(1.0, 0.66, 0.35) * halo * 1.4 * (0.7 + 0.3 * sin(atan(q.y, q.x) * 3.0 + uTime * 0.3)) * (0.4 + 0.6 * abs(q.y) / max(lq, 1e-3));
+						vec3 ring = vec3(1.0, 0.86, 0.62) * exp(-pow((lq - 1.04) * 20.0, 2.0)) * 2.2;
+						float front = q.y < -0.08 ? 1.0 : 0.0;
+						c = c * (1.0 - hole) + (hc + ring) * (1.0 - hole) + dc * mix(1.0 - hole, 1.0, front);
 					}
 				}
 				// a big body: Earth from the Moon, Jupiter from its moons, Saturn from Enceladus…

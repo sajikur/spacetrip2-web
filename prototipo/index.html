@@ -15,6 +15,7 @@
 	#bar { position: fixed; top: 10px; right: 12px; display: flex; flex-wrap: wrap; gap: 8px; justify-content: flex-end; max-width: 70vw; }
 	#bar button { background: rgba(8,13,22,.58); color: #f2f6ff; border: 0; border-radius: 12px; padding: min(9px, 1.6vh) min(14px, 2.2vh); font-size: clamp(11px, 3.6vh, 15px); }
 	#bar button:active { background: rgba(30,46,70,.8); }
+	#event { font-size: clamp(11px, 3.4vh, 14px); color: #ffe7a8; min-height: 1em; }
 	#perf { font-size: clamp(10px, 3vh, 12.5px); line-height: 1.5; white-space: pre; background: rgba(4,7,14,.78); padding: 10px 14px; border-radius: 12px; }
 	#joy { position: fixed; left: 5vw; bottom: 8vh; width: min(170px, 42vh); height: min(170px, 42vh); border-radius: 50%; border: 2px solid rgba(255,255,255,.35); background: rgba(255,255,255,.06); touch-action: none; }
 	#knob { position: absolute; left: 30%; top: 30%; width: 40%; height: 40%; border-radius: 50%; background: rgba(255,255,255,.28); pointer-events: none; }
@@ -37,12 +38,13 @@
 </head>
 <body>
 <canvas id="c"></canvas>
-<div id="left" class="hud"><div id="meta"></div><div id="perf" hidden></div></div>
+<div id="left" class="hud"><div id="meta"></div><div id="event"></div><div id="perf" hidden></div></div>
 <div id="bar">
 	<button id="b-planet">Pianeta</button>
 	<button id="b-mode">Volo: automatico</button>
 	<button id="b-view">Vista: inseguimento</button>
 	<button id="b-time">Ora: mattina</button>
+	<button id="b-meteo">Meteo: automatico</button>
 	<button id="b-q">Qualità: automatica</button>
 	<button id="b-perf">Prestazioni</button>
 	<button id="b-full">Schermo intero</button>

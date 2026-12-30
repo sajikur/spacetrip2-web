@@ -8,6 +8,7 @@ import { Clouds, fullscreen } from './clouds.js';
 import { makeShip } from './ship.js';
 import { SunShadow } from './shadows.js';
 import { Scatter } from './scatter.js';
+import { World } from './events.js';
 import { Flight, ChaseCam } from './flight.js';
 
 const $ = (id) => document.getElementById(id);
@@ -188,9 +189,15 @@ async function start() {
 		const tilt = P.body.ring !== undefined ? +P.body.ring : (+P.body.t === 1 ? 0.4 : 0.05);
 		ATMO_UNIFORMS.uBodyP.value.set(+P.body.r, +P.body.t, tilt, +P.body.vis);
 	}
-	// the light: one sun, or two (on some imaginary worlds)
-	const rig = { two: false };
-	if (+P.real < 0.5 && Math.random() < (+P.twoSuns > 0.5 ? 0.55 : 0.16)) {
+	// the light: one sun, two suns, or a black hole low on the horizon (on some imaginary worlds)
+	const rig = { two: false, hole: false };
+	const rr0 = Math.random();
+	const pTwo = +P.twoSuns > 0.5 ? 0.55 : 0.16;
+	const want = new URLSearchParams(location.search).get('cielo');
+	if (+P.real < 0.5 && (want === 'buco' || (!want && rr0 >= pTwo && rr0 < pTwo + 0.09))) {
+		rig.hole = true;
+		ATMO_UNIFORMS.uSunS.value = 0;
+	} else if (+P.real < 0.5 && (want === 'duesoli' || (!want && rr0 < pTwo))) {
 		const cols = [[1, 0.5, 0.24], [0.72, 0.82, 1], [1, 0.86, 0.55], [1, 0.38, 0.18]];
 		rig.two = true;
 		rig.dAz = (Math.random() < 0.5 ? -1 : 1) * (0.07 + Math.random() * 0.1);
@@ -217,16 +224,25 @@ async function start() {
 	const TIMES = [['mattina', 0.36], ['mezzogiorno', 0.5], ['pomeriggio', 0.6], ['tramonto', 0.725], ['notte', 0.92]];
 	let ti = 0;
 	let hemiDay = 0.75, envAir = 1;
+	const sunBase = new THREE.Color(1, 1, 1);
 	const setTime = (tod) => {
 		const a = (tod - 0.25) * Math.PI * 2;
-		const s = new THREE.Vector3(Math.cos(a) * 0.82, Math.sin(a) * 0.93, 0.38).normalize();
+		let s = new THREE.Vector3(Math.cos(a) * 0.82, Math.sin(a) * 0.93, 0.38).normalize();
+		if (rig.hole) {
+			// the black hole stays low on the horizon; its disk of matter gives an orange light
+			const el = 0.075 + 0.06 * Math.sin(Math.PI * 2 * tod), az = Math.PI * tod + 0.6;
+			s = new THREE.Vector3(Math.cos(az) * Math.cos(el), Math.sin(el), Math.sin(az) * Math.cos(el));
+			ATMO_UNIFORMS.uHole.value.set(s.x, s.y, s.z, 0.1);
+		}
 		ATMO_UNIFORMS.uSun.value.copy(s);
 		const low = 1 - THREE.MathUtils.smoothstep(s.y, 0.0, 0.35);
 		// with air the low sun turns orange; without air it stays white
 		const warm = atm < 0.1 ? 0 : low * 0.85 * Math.min(atm, 1);
 		const sc = new THREE.Color(1, 0.97, 0.9).lerp(new THREE.Color(P.sunset[0] * 0.9 + 0.1, P.sunset[1] * 0.9 + 0.1, P.sunset[2] * 0.9 + 0.1), warm);
 		sc.multiplyScalar(THREE.MathUtils.smoothstep(s.y, -0.08, 0.1) * +P.sunI * (atm < 0.1 ? 1.15 : 1.0));
+		if (rig.hole) sc.setRGB(1.0, 0.74, 0.5).multiplyScalar(0.85 * +P.sunI);
 		ATMO_UNIFORMS.uSunCol.value.copy(sc);
+		sunBase.copy(sc);
 		sunLight.color.copy(sc);
 		if (rig.two) {
 			const el = Math.asin(s.y) + rig.dEl, az = Math.atan2(s.z, s.x) + rig.dAz;
@@ -428,7 +444,18 @@ async function start() {
 	const frustum = new THREE.Frustum();
 	const pv = new THREE.Matrix4();
 	const tmp = new THREE.Vector3();
-	window.__st = { flight, terrain, camera, clouds, ship, sunShadow, renderer, scene, THREE };
+	// the weather and the things met along the way
+	const world = new World(scene, P, H, clouds, wl);
+	const skyBase = { sun: sunBase, skyZ: ATMO_UNIFORMS.uSkyZ.value.clone(), skyH: ATMO_UNIFORMS.uSkyH.value.clone(), fog: ATMO_UNIFORMS.uFogD.value };
+	world.base = skyBase;
+	const METEO = ['automatico', ...world.kinds];
+	$('b-meteo').hidden = world.kinds.length < 2;
+	$('b-meteo').onclick = () => {
+		const m = METEO[(METEO.indexOf(world.mode) + 1) % METEO.length];
+		world.setMode(m);
+		$('b-meteo').textContent = 'Meteo: ' + m;
+	};
+	window.__st = { flight, terrain, camera, clouds, ship, sunShadow, renderer, scene, THREE, world };
 
 	const frame = (now) => {
 		requestAnimationFrame(frame);
@@ -464,6 +491,9 @@ async function start() {
 		ATMO_UNIFORMS.uWind.value.set(ATMO_UNIFORMS.uTime.value * 6, ATMO_UNIFORMS.uTime.value * 2);
 		if (started) flight.step(dt);
 		chase.step(dt, flight, H, origin);
+		world.label = '';
+		world.update(dt, flight, camera, origin, H);
+		sunLight.color.copy(ATMO_UNIFORMS.uSunCol.value);
 		// floating origin: every 3 km the scene's zero moves to the camera
 		if (Math.abs(camera.position.x) > 3000 || Math.abs(camera.position.z) > 3000) {
 			const dx = Math.round(camera.position.x), dz = Math.round(camera.position.z);
@@ -562,8 +592,9 @@ async function start() {
 		renderer.setRenderTarget(sceneRT);
 		renderer.autoClear = false;
 		renderer.render(scene, camera);
-		// 4: the ship, over the sea (with its own shadows)
+		// 4: the ship, over the sea (with its own shadows), then rain, lightning, plumes…
 		camera.layers.set(2);
+		camera.layers.enable(4);
 		renderer.shadowMap.needsUpdate = true;
 		renderer.render(scene, camera);
 		renderer.autoClear = true;
@@ -618,7 +649,8 @@ async function start() {
 			acc = 0; nfr = 0; worst = 0; tAcc = 0; gpuAcc = 0; gpuN = 0;
 		}
 		const kmh = Math.round(flight.speed * 3.6);
-		$('meta').textContent = `${P.name ? P.name + ' · ' + P.label : P.label}\nQuota ${Math.round(flight.alt)} m · ${kmh} km/h · risoluzione ${Math.round(scale * 100)}%`;
+		$('meta').textContent = `${P.name ? P.name + ' · ' + P.label : P.label}${world.kinds.length > 1 ? ' · ' + world.state : ''}\nQuota ${Math.round(flight.alt)} m · ${kmh} km/h · risoluzione ${Math.round(scale * 100)}%`;
+		$('event').textContent = world.label ? '◆ ' + world.label : '';
 	};
 	requestAnimationFrame(frame);
 }

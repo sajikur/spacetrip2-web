@@ -88,6 +88,7 @@ uniform float uTop;
 uniform float uSteps;
 uniform float uHistOk;
 uniform vec2 uKab;         // cover thresholds
+uniform float uStorm;      // 0 fair weather .. 1 storm: darker, heavier clouds
 uniform float uNear;
 uniform float uFar;
 in vec2 vUv;
@@ -162,8 +163,8 @@ void main() {
 		float day = dayK();
 		float sunup = smoothstep(-0.06, 0.08, uSun.y);
 		// sky light inside a cloud is light bounced many times: nearly white, a little blue
-		vec3 ambTop = mix(uSkyZ, vec3(0.92, 0.95, 1.0), 0.6) * 0.9 * (0.12 + 0.88 * day);
-		vec3 ambBot = mix(uSkyH, vec3(0.8, 0.82, 0.85), 0.5) * 0.45 * (0.12 + 0.88 * day);
+		vec3 ambTop = mix(uSkyZ, vec3(0.92, 0.95, 1.0), 0.6) * 0.9 * (0.12 + 0.88 * day) * (1.0 - 0.45 * uStorm);
+		vec3 ambBot = mix(uSkyH, vec3(0.8, 0.82, 0.85), 0.5) * 0.45 * (0.12 + 0.88 * day) * (1.0 - 0.75 * uStorm);
 		bool fino = false; // false: long strides through clear air; true: short ones near a cloud
 		int vuoti = 0;
 		for (int i = 0; i < 128; i++) {
@@ -289,6 +290,7 @@ export class Clouds {
 				uSteps: { value: 44 },
 				uHistOk: { value: 0 },
 				uKab: { value: this.kab },
+				uStorm: { value: 0 },
 				uNear: { value: 1 },
 				uFar: { value: 1 },
 			},
@@ -319,6 +321,14 @@ export class Clouds {
 	}
 
 	// the cover map: drawn again around the camera when it has moved far
+	// the weather: how much of the sky is covered (0..1) and how stormy
+	setWeather(cov, storm) {
+		if (!this.on) return;
+		this.kab.set(0.62 - cov * 0.42, 0.78 - cov * 0.35);
+		ATMO_UNIFORMS.uCloudCov.value = cov;
+		this.marchMat.uniforms.uStorm.value = storm;
+	}
+
 	updateCover(ax, az, alt = 0) {
 		// high up the map covers more ground (and is coarser)
 		const span = Math.min(80000 + Math.max(alt - 4000, 0) * 6, 260000);
