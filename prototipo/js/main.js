@@ -141,7 +141,13 @@ async function start() {
 	const H = new Heights(P, seed);
 
 	status('Carico le foto del terreno…');
-	const L = ['t0_erba', 't1_roccia', 't2_sabbia', 't3_neve', 't4_terra'];
+	// which photographs each kind of world wears, in the shader's order:
+	// ground, cliffs, shore, snow, patches of other ground (as in the old app)
+	const PH = ['t0_erba', 't1_roccia', 't2_sabbia', 't3_neve', 't4_terra', 't5_bruciato', 't6_pietraia'];
+	const lay = P.id === 'plutone' ? [6, 1, 3, 3, 1] : P.id === 'titano' ? [2, 1, 2, 3, 6]
+		: +P.real > 0.5 ? [4, 1, 2, 3, 6] : +P.lava > 0.5 ? [5, 1, 5, 3, 1] : +P.ice > 0.5 ? [3, 1, 3, 3, 1]
+		: (+P.dunes > 0.2 || P.id === 'deserto') ? [2, 1, 2, 3, 4] : P.id === 'monti' ? [0, 1, 2, 3, 6] : [0, 1, 2, 3, 4];
+	const L = lay.map((i) => PH[i]);
 	const cols = await loadLayers(L.map((n) => `tex/${n}_col.jpg`), 1024, true);
 	const nors = await loadLayers(L.map((n) => `tex/${n}_nor.jpg`), 512, false);
 	const pal = [P.col.low, P.col.rock, P.col.sand, P.col.snow, P.col.high].map((h) => new THREE.Color(h));
@@ -149,7 +155,8 @@ async function start() {
 	for (let i = 0; i < 5; i++) {
 		const m = cols.means[i];
 		const t = new THREE.Color(pal[i].r / Math.max(m.r, 1e-3), pal[i].g / Math.max(m.g, 1e-3), pal[i].b / Math.max(m.b, 1e-3));
-		const k = i === 1 ? 0.45 : 0.7; // rock keeps more of its own colour
+		// rock keeps more of its own colour; bare worlds take the palette fully
+		const k = +P.real > 0.5 ? (i === 1 ? 0.7 : 0.95) : (i === 1 ? 0.45 : 0.7);
 		t.setRGB(1 + (t.r - 1) * k, 1 + (t.g - 1) * k, 1 + (t.b - 1) * k);
 		tone.push(t);
 		mean.push(new THREE.Color(m.r * t.r, m.g * t.g, m.b * t.b));
@@ -159,14 +166,43 @@ async function start() {
 	ATMO_UNIFORMS.uSkyZ.value.set(P.col.skyZ);
 	ATMO_UNIFORMS.uSkyH.value.set(P.col.skyH);
 	ATMO_UNIFORMS.uSunset.value.setRGB(P.sunset[0], P.sunset[1], P.sunset[2]);
-	ATMO_UNIFORMS.uFogD.value = +P.fog * 0.0055;
+	const atm = +P.atm;
+	ATMO_UNIFORMS.uAir.value = Math.min(atm, 1);
+	ATMO_UNIFORMS.uFogD.value = atm < 0.1 ? 0.0 : +P.fog * 0.0055 * (+P.gas > 0.5 ? 1.4 : 1.0);
+	ATMO_UNIFORMS.uEdge.value = atm < 0.1 ? 0.88 : 0.6;
+	ATMO_UNIFORMS.uSunS.value = +P.sunS;
+	ATMO_UNIFORMS.uSoft.value = +(P.soft || 0);
+	ATMO_UNIFORMS.uRing.value = +(P.ring || 0);
+	ATMO_UNIFORMS.uRingC.value.set(P.col.sand);
+	ATMO_UNIFORMS.uAurora.value = +(P.aurora || 0);
+	// a big body in the sky (Earth from the Moon, Jupiter, Saturn…)
+	if (P.body) {
+		const e = THREE.MathUtils.degToRad(+P.body.el), a = THREE.MathUtils.degToRad(+P.body.az);
+		ATMO_UNIFORMS.uBodyDir.value.set(Math.cos(e) * Math.cos(a), Math.sin(e), Math.cos(e) * Math.sin(a)).normalize();
+		const tilt = P.body.ring !== undefined ? +P.body.ring : (+P.body.t === 1 ? 0.4 : 0.05);
+		ATMO_UNIFORMS.uBodyP.value.set(+P.body.r, +P.body.t, tilt, +P.body.vis);
+	}
+	// the light: one sun, or two (on some imaginary worlds)
+	const rig = { two: false };
+	if (+P.real < 0.5 && Math.random() < (+P.twoSuns > 0.5 ? 0.55 : 0.16)) {
+		const cols = [[1, 0.5, 0.24], [0.72, 0.82, 1], [1, 0.86, 0.55], [1, 0.38, 0.18]];
+		rig.two = true;
+		rig.dAz = (Math.random() < 0.5 ? -1 : 1) * (0.07 + Math.random() * 0.1);
+		rig.dEl = -0.05 + Math.random() * 0.1;
+		rig.c = new THREE.Color().setRGB(...cols[Math.floor(Math.random() * cols.length)]);
+		rig.i = 0.35 + Math.random() * 0.45;
+		ATMO_UNIFORMS.uSun2S.value = 0.5 + Math.random() * 0.7;
+	}
 
 	const scene = new THREE.Scene();
 	const camera = new THREE.PerspectiveCamera(62, 16 / 9, 1.5, 420000);
 	const sky = makeSky();
 	scene.add(sky);
 	const sunLight = new THREE.DirectionalLight(0xffffff, 2.2);
-	const hemi = new THREE.HemisphereLight(0xa9cdef, 0x3f6b2a, 0.6);
+	const hemi = new THREE.HemisphereLight(new THREE.Color(P.col.skyH), new THREE.Color(P.col.low), 0.6);
+	const sun2Light = new THREE.DirectionalLight(0x000000, 2.2);
+	sun2Light.layers.enableAll();
+	scene.add(sun2Light);
 	sunLight.layers.enableAll();
 	hemi.layers.enableAll();
 	scene.add(sunLight, sunLight.target, hemi);
@@ -180,9 +216,20 @@ async function start() {
 		const s = new THREE.Vector3(Math.cos(a) * 0.82, Math.sin(a) * 0.93, 0.38).normalize();
 		ATMO_UNIFORMS.uSun.value.copy(s);
 		const low = 1 - THREE.MathUtils.smoothstep(s.y, 0.0, 0.35);
-		const sc = new THREE.Color(1, 0.97, 0.9).lerp(new THREE.Color(1.0, 0.55, 0.3), low * 0.85).multiplyScalar(THREE.MathUtils.smoothstep(s.y, -0.08, 0.1));
+		// with air the low sun turns orange; without air it stays white
+		const warm = atm < 0.1 ? 0 : low * 0.85 * Math.min(atm, 1);
+		const sc = new THREE.Color(1, 0.97, 0.9).lerp(new THREE.Color(P.sunset[0] * 0.9 + 0.1, P.sunset[1] * 0.9 + 0.1, P.sunset[2] * 0.9 + 0.1), warm);
+		sc.multiplyScalar(THREE.MathUtils.smoothstep(s.y, -0.08, 0.1) * +P.sunI * (atm < 0.1 ? 1.15 : 1.0));
 		ATMO_UNIFORMS.uSunCol.value.copy(sc);
 		sunLight.color.copy(sc);
+		if (rig.two) {
+			const el = Math.asin(s.y) + rig.dEl, az = Math.atan2(s.z, s.x) + rig.dAz;
+			const s2 = new THREE.Vector3(Math.cos(az) * Math.cos(el), Math.sin(el), Math.sin(az) * Math.cos(el));
+			ATMO_UNIFORMS.uSun2.value.copy(s2);
+			ATMO_UNIFORMS.uSun2Col.value.copy(rig.c).multiplyScalar(rig.i * +P.sunI * THREE.MathUtils.smoothstep(s2.y, -0.08, 0.1));
+			sun2Light.color.copy(ATMO_UNIFORMS.uSun2Col.value);
+			sun2Light.position.copy(s2).multiplyScalar(100);
+		}
 		const day = THREE.MathUtils.smoothstep(s.y, -0.12, 0.18);
 		hemiDay = 0.15 + 0.6 * day;
 		hemi.intensity = hemiDay * ATMO_UNIFORMS.uAir.value;
@@ -296,6 +343,17 @@ async function start() {
 	const thr = $('thr');
 	thr.addEventListener('input', () => { flight.throttle = thr.value / 100; });
 	thr.value = flight.throttle * 100;
+	// choosing the planet (for now the page starts again on the new one; the trip through space comes later)
+	const plEl = $('planets'), plList = $('pl-list');
+	for (const q of planets) {
+		const b = document.createElement('button');
+		b.innerHTML = `${q.name || q.label}${q.name ? `<small>${q.label}</small>` : ''}`;
+		if (q.id === P.id) b.className = 'cur';
+		b.onclick = () => { location.search = '?p=' + q.id; };
+		plList.appendChild(b);
+	}
+	$('b-planet').onclick = () => { plEl.hidden = !plEl.hidden; };
+	$('pl-close').onclick = () => { plEl.hidden = true; };
 	const setMode = (m) => { flight.mode = m; $('b-mode').textContent = 'Volo: ' + (m === 'auto' ? 'automatico' : 'manuale'); };
 	$('b-mode').onclick = () => setMode(flight.mode === 'auto' ? 'manuale' : 'auto');
 	const VIEWS = ['inseguimento', 'abitacolo', 'laterale'];
@@ -421,7 +479,7 @@ async function start() {
 		water.update(camera.position, origin, planetMsg);
 		// how high above the planet: the air left above, and how low the horizon is
 		const altS = Math.max(camera.position.y - (P.waterOn ? wl : 0), 0);
-		ATMO_UNIFORMS.uAir.value = Math.exp(-altS / 7000);
+		ATMO_UNIFORMS.uAir.value = Math.min(atm, 1) * Math.exp(-altS / 7000);
 		ATMO_UNIFORMS.uDip.value = Math.acos(800000 / (800000 + altS));
 		// high up the ship is lit by the sun alone: less light from the sky, a darker reflection
 		hemi.intensity = hemiDay * (0.15 + 0.85 * ATMO_UNIFORMS.uAir.value);
@@ -510,7 +568,7 @@ async function start() {
 			acc = 0; nfr = 0; worst = 0; tAcc = 0; gpuAcc = 0; gpuN = 0;
 		}
 		const kmh = Math.round(flight.speed * 3.6);
-		$('meta').textContent = `${P.label} · prototipo web\nQuota ${Math.round(flight.alt)} m · ${kmh} km/h · risoluzione ${Math.round(scale * 100)}%`;
+		$('meta').textContent = `${P.name ? P.name + ' · ' + P.label : P.label}\nQuota ${Math.round(flight.alt)} m · ${kmh} km/h · risoluzione ${Math.round(scale * 100)}%`;
 	};
 	requestAnimationFrame(frame);
 }

@@ -113,6 +113,8 @@ function build(job) {
 			let snow = ss(snowLine - 40 + 60 * nz1, snowLine + 30 + 60 * nz1, h) * ss(0.5, 0.75, ny);
 			let sand = wl > -1e4 ? 1 - ss(wl + 1.5 + 2 * nz2, wl + 7 + 4 * nz1, h) : 0;
 			if (P.real < 0.5 && (+P.dunes || 0) > 0) sand = Math.max(sand, 0.85);
+			// bare worlds: lighter dust on the high ground
+			if (+P.real > 0.5) sand = Math.max(sand, ss(0.35, 0.8, h / (H.amp * 40) + 0.2 * nz1) * 0.55);
 			rock *= 1 - snow * 0.7;
 			sand *= 1 - rock;
 			let grass = Math.max(1 - rock - snow - sand, 0);

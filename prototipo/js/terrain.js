@@ -77,6 +77,9 @@ uniform sampler2DArray uNor;
 uniform vec3 uTone[5];         // multiplies each photograph towards the planet's palette
 uniform vec3 uMean[5];         // the toned photograph's average colour (far away)
 uniform float uWl;
+uniform vec4 uKind;            // gas giant, lava, glowing moss, cracks (lineae)
+uniform vec3 uPal[4];          // gas bands / cracks: low, rock, high, sand (linear)
+uniform float uAmp;            // relief of the planet (m)
 varying vec3 vRel;
 varying vec3 vN;
 varying vec4 vSpl;
@@ -152,6 +155,23 @@ void main() {
 	vec3 avg = uMean[0] * (1.0 - dirt) * s.x + uMean[4] * dirt * s.x + uMean[1] * s.y + uMean[2] * s.z + uMean[3] * s.w;
 	col = mix(avg, col, near);
 	col *= 0.78 + 0.44 * mac;
+	vec2 pu = pa / 40.0;   // design units of the old app
+	if (uKind.x > 0.5) {
+		// gas giant: no ground, the tops of the clouds in bands
+		float b = pu.y * 0.09 + (vnoise(pu * 0.06 + 3.0) * 2.0 - 1.0) * 2.5 + vH / 40.0 * 0.6;
+		float s1 = 0.5 + 0.5 * sin(b * 3.0);
+		float s2 = 0.5 + 0.5 * sin(b * 7.3 + 1.7);
+		vec3 g = mix(uPal[0], uPal[1], s1);
+		g = mix(g, uPal[2], s2 * s2 * 0.6);
+		g = mix(g, uPal[3], smoothstep(0.6, 1.0, vnoise(pu * 0.35)) * 0.5);
+		col = g * (0.9 + 0.2 * vnoise(pu * 2.7));
+	}
+	if (uKind.w > 0.0) {
+		// reddish cracks across the ice (Europa, Enceladus, Pluto)
+		float l1 = 1.0 - smoothstep(0.0, 0.05, abs(vnoise(pu * 0.06 + 5.0) * 2.0 - 1.0));
+		float l2 = 1.0 - smoothstep(0.0, 0.035, abs(vnoise(pu * 0.13 + vec2(4.0, 1.0)) * 2.0 - 1.0));
+		col = mix(col, uPal[1], clamp(l1 + l2 * 0.8, 0.0, 1.0) * uKind.w * (1.0 - smoothstep(4000.0, 15000.0, dist) * 0.5));
+	}
 	// the bumps of the photographs on the shape of the ground
 	float bk = (1.0 - smoothstep(60.0, 900.0, dist)) * 0.55;
 	n = normalize(n + vec3(bump.x, 0.0, bump.y) * bk);
@@ -164,10 +184,29 @@ void main() {
 	float day = dayK();
 	float sh = vLit.x * (1.0 - cloudShadow(pa, vH));
 	float ndl = max(dot(n, uSun), 0.0);
-	vec3 sunL = uSunCol * ndl * sh * smoothstep(-0.02, 0.06, uSun.y) * 2.6;
-	vec3 skyL = mix(uSkyH * 0.55, uSkyZ * 0.9, n.y * 0.5 + 0.5) * (0.12 + 0.88 * day) * vLit.y * 0.75;
+	vec3 sunL = uSunCol * ndl * sh * smoothstep(-0.02, 0.06, uSun.y) * 2.6 * (1.0 - 0.75 * uSoft);
+	// the light of the sky; without air the sky gives none (only a little from the ground around)
+	vec3 skyL = mix(uSkyH * 0.55, uSkyZ * 0.9, n.y * 0.5 + 0.5) * (0.12 + 0.88 * day) * vLit.y * 0.75 * (1.0 + 1.3 * uSoft);
+	skyL += col * uSunCol * 0.18 * day * vLit.y * (1.0 - min(length(uSkyH) * 3.0, 1.0));
+	// a second sun: no shadows of its own, the mountains' shadow only roughly
+	sunL += uSun2Col * max(dot(n, uSun2), 0.0) * (0.45 + 0.55 * vLit.x) * smoothstep(-0.02, 0.06, uSun2.y) * 2.6;
 	vec3 bounce = col * uSunCol * max(-n.y * 0.5 + 0.2, 0.0) * 0.25 * day;
 	vec3 lit = col * (sunL + skyL) + bounce;
+	if (uKind.y > 0.5) {
+		// lava glows in the cracks on the slopes
+		// (in the cracks of the low ground and of the gullies, where a broad noise allows it)
+		float cr = smoothstep(0.9, 0.99, 1.0 - abs(vnoise(pu * 1.3 + 2.0) * 2.0 - 1.0));
+		cr *= smoothstep(0.45, 0.75, vnoise(pu * 0.09 + 11.0));
+		cr *= 1.0 - smoothstep(-0.1, 0.35, vH / max(uAmp, 1.0));
+		lit += vec3(1.0, 0.22, 0.03) * cr * 1.3 * (1.0 - smoothstep(2000.0, 9000.0, dist) * 0.6);
+	}
+	if (uKind.z > 0.5) {
+		// glowing moss in the low ground (seen at night)
+		float bl = smoothstep(0.62, 0.92, vnoise(pu * 1.2 + 7.0));
+		float spots = smoothstep(0.7, 0.95, vnoise(pu * 9.0 + 2.3));
+		float low = 1.0 - smoothstep(0.1, 0.45, vH / max(uAmp, 1.0));
+		lit += vec3(0.08, 0.7, 0.55) * (bl * low * 0.12 + spots * bl * 0.16);
+	}
 	lit = applyFog(lit, vRel, dist);
 	// alpha: the ground's height above the sea, exact, so the sea knows where it is in front of the
 	// ground without relying on the depth buffer (which is too coarse at the shore far away)
@@ -198,6 +237,9 @@ export class Terrain {
 				uTone: { value: textures.tone },
 				uMean: { value: textures.mean },
 				uWl: { value: this.hasWater ? this.wl : -1e6 },
+				uKind: { value: new THREE.Vector4(+planet.gas > 0.5 ? 1 : 0, +planet.lava > 0.5 ? 1 : 0, +planet.biolum > 0.5 ? 1 : 0, +(planet.lineae || 0)) },
+				uPal: { value: ['low', 'rock', 'high', 'sand'].map((k) => new THREE.Color(planet.col[k])) },
+				uAmp: { value: +planet.amp * 40 },
 				uMorph: { value: new THREE.Vector2() },
 				uTileO: { value: new THREE.Vector3() },
 			},

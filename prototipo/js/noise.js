@@ -53,6 +53,12 @@ export class Heights {
 		this.ero = +(p.ero || 0);
 		this.valley = +(p.valley || 0);
 		this.dunes = +(p.dunes || 0);
+		this.crater = +(p.crater || 0);
+		this.cfreq = +(p.cfreq || 0.05);
+		this.cdeg = +(p.cdeg ?? 0.3);
+		this.terr = +(p.terr || 0);
+		this.plain = p.plain !== undefined ? +p.plain : -100;
+		this.blades = +(p.blades || 0);
 		this.sx = seed[0];
 		this.sy = seed[1];
 		this._a = new Float64Array(3);
@@ -177,6 +183,48 @@ export class Heights {
 		return acc;
 	}
 
+	// one grid of craters (same as heights.gd _crat1)
+	_crat1(px, py, k) {
+		const cx = Math.floor(px), cy = Math.floor(py);
+		const fx = px - cx, fy = py - cy;
+		const h3 = hsh(cx + k * 13 + 71, cy + k * 29 + 3);
+		if (h3 < 0.42) return 0;
+		const h1 = hsh(cx + k * 17, cy + k * 5);
+		const h2 = hsh(cx + k * 3 + 31, cy + k * 11 + 7);
+		const h4 = hsh(cx + k * 7 + 11, cy + k * 19 + 53);
+		const r = 0.1 + 0.18 * (h3 - 0.42) / 0.58;
+		const dx = fx - (0.3 + 0.4 * h1), dy = fy - (0.3 + 0.4 * h2);
+		const an = Math.atan2(dy, dx);
+		const d = Math.sqrt(dx * dx + dy * dy) / (r * (1 + 0.07 * Math.sin(an * 3 + h1 * 20) + 0.04 * Math.sin(an * 7 + h2 * 30)));
+		const age = h4 + (1 - h4) * this.cdeg;
+		const big = ss(0.16, 0.26, r);
+		const depth = (0.42 + (0.1 - 0.42) * age) * (1 - 0.4 * big);
+		const n = (2 + 3 * big) * (1 - 0.3 * age);
+		const rimH = 0.09 + (0.015 - 0.09) * age;
+		let h;
+		if (d < 1) h = -depth * (1 - Math.pow(d, n)) + rimH * Math.pow(d, 6) + big * (1 - age) * 0.12 * Math.exp(-d * d * 40);
+		else h = rimH * Math.pow(d, -3) * ss(2.3, 1.4, d);
+		return h * r;
+	}
+
+	_craters(px, py) {
+		const ax = 0.8 * px + 0.6 * py, ay = -0.6 * px + 0.8 * py;
+		const bx = 0.8 * ax + 0.6 * ay, by = -0.6 * ax + 0.8 * ay;
+		return this._crat1(px, py, 1) + this._crat1(ax * 2.3 + 5.3, ay * 2.3 + 1.7, 2) * 0.43
+			+ this._crat1(bx * 5.1 - 3.1, by * 5.1 + 9.2, 3) * 0.2 + this._crat1(ax * 11.3 + 7.7, ay * 11.3 - 4.1, 4) * 0.09;
+	}
+
+	// Pluto's bladed ridges
+	_blades(x, z, reg) {
+		const zone = ss(0.05, 0.4, vn(x * 0.011 + 41, z * 0.011 - 7)) * reg;
+		if (zone <= 0) return 0;
+		const ph = x + z * 0.28 + vn(x * 0.018 + 5, z * 0.018 + 9) * 4;
+		let c = 0.5 + 0.5 * Math.cos(ph);
+		c = c * c; c = c * c;
+		const sg = ss(-0.35, 0.35, vn(x * 0.12 + 17, z * 0.035 + 3));
+		return this.blades * 1.6 * c * sg * zone / this.amp;
+	}
+
 	// height in design units at design coordinates; oct = layers of relief
 	heightU(x, z, oct) {
 		let px = x * this.freq + this.sx, py = z * this.freq + this.sy;
@@ -199,10 +247,20 @@ export class Heights {
 		}
 		let t = (-0.15 + 0.4 * reg) + a * (0.35 + 0.85 * reg);
 		if (this.ero > 0 && oct >= 5) t += this._erosion(x, z, t, oct >= 8 ? 3 : (oct >= 6 ? 2 : 1));
+		if (this.crater > 0) t += this.crater * this._craters(x * this.cfreq + this.sx * 3.1, z * this.cfreq + this.sy * 3.1) / (this.cfreq * this.amp);
 		if (this.dunes > 0) {
 			const qx = x * 0.4, qz = z * 0.4;
 			const dn = Math.sin((0.8 * qx + 0.6 * qz) * 2.5 + vn(qx * 0.15 + this.sx, qz * 0.15 + this.sy) * 5);
 			t += this.dunes * (1 - Math.abs(dn)) * 0.25 / this.amp * (1 - reg);
+		}
+		if (this.blades > 0) t += this._blades(x, z, reg);
+		if (this.plain > -50) {
+			const k = Math.min(Math.max(0.5 + 0.5 * (t - this.plain) / 0.06, 0), 1);
+			t = this.plain + (t - this.plain) * k + 0.06 * k * (1 - k);
+		}
+		if (this.terr > 0) {
+			const hh = t * this.terr, fl = Math.floor(hh), fr = hh - fl;
+			t = t + ((fl + ss(0.3, 0.7, fr)) / this.terr - t) * 0.85;
 		}
 		return t * this.amp;
 	}

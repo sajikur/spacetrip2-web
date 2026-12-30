@@ -92,6 +92,7 @@ export class Water {
 				uWl: { value: wl },
 				uFloorD: { value: null },   // distance to the ground behind each pixel (main.js)
 				uRes: { value: new THREE.Vector2(1, 1) },
+				uKindW: { value: new THREE.Vector3(+planet.lava > 0.5 ? 1 : 0, +planet.ice > 0.5 ? 1 : 0, +planet.calm > 0.5 ? 1 : 0) }, // lava, ice, calm
 			},
 			vertexShader: /* glsl */ `
 				varying vec3 vRel;
@@ -114,6 +115,13 @@ export class Water {
 				uniform float uWl;
 				uniform sampler2D uFloorD;
 				uniform vec2 uRes;
+				uniform vec3 uKindW;
+				float wh(vec2 p) { return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }
+				float wn(vec2 p) {
+					vec2 i = floor(p), f = fract(p);
+					vec2 u = f * f * (3.0 - 2.0 * f);
+					return mix(mix(wh(i), wh(i + vec2(1, 0)), u.x), mix(wh(i + vec2(0, 1)), wh(i + vec2(1, 1)), u.x), u.y);
+				}
 				varying vec3 vRel;
 				varying vec2 vPa;
 				void main() {
@@ -122,7 +130,7 @@ export class Water {
 					// waves: two layers drifting in different directions, calmer far away
 					vec2 w1 = texture(uWave, vPa / 61.0 + vec2(uTime * 0.011, uTime * 0.006)).rg * 2.0 - 1.0;
 					vec2 w2 = texture(uWave, vPa / 23.0 + vec2(-uTime * 0.017, uTime * 0.013)).rg * 2.0 - 1.0;
-					float calm = 1.0 / (1.0 + dist * 0.0015);
+					float calm = 1.0 / (1.0 + dist * 0.0015) * (uKindW.z > 0.5 ? 0.25 : 1.0) * (uKindW.y > 0.5 ? 0.05 : 1.0);
 					vec2 g = (w1 * 0.6 + w2 * 0.4) * 0.22 * calm;
 					vec3 n = normalize(vec3(g.x, 1.0, g.y));
 					// depth: how far the sea floor is behind the surface, along the view (exact at the shore),
@@ -154,6 +162,26 @@ export class Water {
 					// foam along the shore
 					float foam = (1.0 - smoothstep(0.0, 1.4, depth)) * (0.55 + 0.45 * w1.x) * (1.0 - smoothstep(1500.0, 5000.0, dist));
 					lit = mix(lit, vec3(0.9) * (0.2 + 0.8 * day), clamp(foam, 0.0, 1.0) * 0.7);
+					if (uKindW.x > 0.5) {
+						// a sea of lava: a dark crust, broken by glowing cracks that slowly move
+						vec2 q = vPa / 90.0;
+						float n1 = wn(q + vec2(uTime * 0.01, 0.0)) * 0.6 + wn(q * 2.7 - vec2(0.0, uTime * 0.015)) * 0.3 + wn(q * 7.1) * 0.1;
+						float cr = 1.0 - smoothstep(0.02, 0.1, abs(n1 - 0.5));
+						float hot = smoothstep(0.55, 0.85, wn(vPa / 400.0 + 3.0));
+						vec3 crust = vec3(0.035, 0.022, 0.018) * (uSkyZ * 0.5 + uSunCol * max(uSun.y, 0.0));
+						lit = crust + vec3(1.0, 0.3, 0.05) * (cr * 3.0 + hot * 0.9) * (1.0 - smoothstep(3000.0, 12000.0, dist) * 0.6);
+						lit += uSunCol * spec * 0.15 * sh;
+					} else if (uKindW.y > 0.5) {
+						// frozen sea: pale ice, cracks, a soft sheen of the sky
+						vec2 q = vPa / 60.0;
+						float cr = max(1.0 - smoothstep(0.0, 0.012, abs(wn(q) - 0.5)), 1.0 - smoothstep(0.0, 0.012, abs(wn(q * 2.3 + 4.0) - 0.5)));
+						vec3 ice = mix(uShal, vec3(0.9, 0.95, 1.0), 0.45) * (0.9 + 0.2 * wn(vPa / 23.0));
+						ice = mix(ice, uDeep * 0.7, cr * 0.22 * (1.0 - smoothstep(300.0, 1500.0, dist)));
+						float ndl = max(uSun.y, 0.0);
+						lit = ice * (uSkyZ * 0.55 * (0.15 + 0.85 * day) + uSunCol * ndl * 2.2 * sh);
+						lit = mix(lit, skyColor(r), fr * 0.6);
+						lit += uSunCol * pow(max(dot(r, uSun), 0.0), 40.0) * 0.4 * sh;
+					}
 					lit = applyFog(lit, vRel, dist);
 					gl_FragColor = vec4(lit, 1.0);
 				}`,

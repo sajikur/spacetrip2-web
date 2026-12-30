@@ -6,5 +6,4 @@ t3 neve       snow_field_aerial    https://polyhaven.com/a/snow_field_aerial
 t4 terra      dry_ground_rocks     https://polyhaven.com/a/dry_ground_rocks
 t5 bruciato   burned_ground_01     https://polyhaven.com/a/burned_ground_01
 t6 pietraia   aerial_rocks_02      https://polyhaven.com/a/aerial_rocks_02
-_col = colore, _nor = normal map (OpenGL). L'estensione .dat evita l'importazione di Godot:
-l'app le carica e ne fa i mipmap all'avvio (scripts/terrain.gd).
+_col = colore, _nor = normal map (OpenGL).
