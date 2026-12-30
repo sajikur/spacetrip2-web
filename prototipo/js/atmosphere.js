@@ -138,7 +138,7 @@ export function makeSky() {
 				// stars at night, and by day when the air is thin
 				float yS = d.y + uDip;
 				float thin = 1.0 - min((1.0 - exp(-3.0 * uAir / max(yS + 0.035, 0.035))) / 0.95, 1.0);
-				float night = max(1.0 - smoothstep(-0.2, 0.02, uSun.y), smoothstep(0.55, 0.95, thin));
+				float night = max(1.0 - smoothstep(-0.2, 0.02, uSun.y), smoothstep(0.75, 0.97, thin));
 				if (night > 0.0 && yS > 0.0) {
 					vec2 g = floor(vec2(atan(d.z, d.x), asin(d.y)) * 380.0);
 					float s = h21(g);

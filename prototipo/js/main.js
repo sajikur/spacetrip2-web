@@ -174,6 +174,7 @@ async function start() {
 	// time of day
 	const TIMES = [['mattina', 0.36], ['mezzogiorno', 0.5], ['pomeriggio', 0.6], ['tramonto', 0.725], ['notte', 0.92]];
 	let ti = 0;
+	let hemiDay = 0.75, envAir = 1;
 	const setTime = (tod) => {
 		const a = (tod - 0.25) * Math.PI * 2;
 		const s = new THREE.Vector3(Math.cos(a) * 0.82, Math.sin(a) * 0.93, 0.38).normalize();
@@ -183,7 +184,8 @@ async function start() {
 		ATMO_UNIFORMS.uSunCol.value.copy(sc);
 		sunLight.color.copy(sc);
 		const day = THREE.MathUtils.smoothstep(s.y, -0.12, 0.18);
-		hemi.intensity = 0.15 + 0.6 * day;
+		hemiDay = 0.15 + 0.6 * day;
+		hemi.intensity = hemiDay * ATMO_UNIFORMS.uAir.value;
 		$('b-time').textContent = 'Ora: ' + TIMES[ti][0];
 	};
 	setTime(TIMES[ti][1]);
@@ -196,9 +198,12 @@ async function start() {
 	envScene.add(envSky);
 	let envRT = null;
 	const makeEnv = () => {
+		envAir = ATMO_UNIFORMS.uAir.value;
+		const keep = ATMO_UNIFORMS.uCam.value.clone();
 		ATMO_UNIFORMS.uCam.value.set(0, 0, 0);
 		const old = envRT;
 		envRT = pmrem.fromScene(envScene, 0, 0.1, 200);
+		ATMO_UNIFORMS.uCam.value.copy(keep);
 		scene.environment = envRT.texture;
 		if (old) old.dispose();
 	};
@@ -418,6 +423,9 @@ async function start() {
 		const altS = Math.max(camera.position.y - (P.waterOn ? wl : 0), 0);
 		ATMO_UNIFORMS.uAir.value = Math.exp(-altS / 7000);
 		ATMO_UNIFORMS.uDip.value = Math.acos(800000 / (800000 + altS));
+		// high up the ship is lit by the sun alone: less light from the sky, a darker reflection
+		hemi.intensity = hemiDay * (0.15 + 0.85 * ATMO_UNIFORMS.uAir.value);
+		if (Math.abs(ATMO_UNIFORMS.uAir.value - envAir) > 0.12 * Math.max(envAir, 0.05) + 0.01) makeEnv();
 		clouds.updateCover(origin.x + camera.position.x, origin.y + camera.position.z, altS);
 		if (!started && (terrain.ready || now - t0 > 12000)) {
 			started = true;
