@@ -68,14 +68,18 @@
 <div id="planets" hidden><div id="pl-head"><b>Scegli il pianeta</b><button id="pl-close">Chiudi</button></div><div id="pl-list"></div></div>
 <div id="orbit" hidden><div>In orbita</div><button id="o-dest">Scegli la destinazione</button><button id="o-back">Torna giù</button></div>
 <div id="fade"></div>
-<div id="info" hidden><div id="pl-head"><b id="in-name"></b><button id="in-close">Chiudi</button></div><div id="in-body"></div><div class="small">Spacetrip · ideato da Mario Spiezio</div></div>
+<div id="info" hidden><div id="pl-head"><b id="in-name"></b><button id="in-close">Chiudi</button></div><div id="in-body"></div><div class="small spimari">Spacetrip · ideato da spimari</div></div>
 <div id="lock" hidden><h1>Spacetrip</h1><div>Per usare Spacetrip in questo browser serve il codice di attivazione.</div>
 <div>Codice di questo browser:</div><div id="lk-id">…</div><button id="lk-share">Invia l'ID</button>
 <input id="lk-code" placeholder="Codice di attivazione" autocomplete="off" autocapitalize="characters" spellcheck="false"><button id="lk-go">Sblocca</button><div id="lk-msg"></div>
-<div class="small">Ideato da Mario Spiezio</div></div>
+<div class="small spimari">Ideato da spimari</div></div>
 <div id="joy"><div id="knob"></div></div>
 <div id="thr-box"><span>Velocità</span><input id="thr" type="range" min="0" max="100" value="25"></div>
-<div id="credit" class="hud">Spacetrip · ideato da Mario Spiezio</div>
+<div id="credit" class="hud spimari" style="pointer-events:auto">Spacetrip · ideato da spimari</div>
+<script>/* sette tocchi sulla firma mostrano il nome */(function(){var t=[],nome='Mario Spiezio';document.addEventListener('click',function(e){if(!e.target.closest||!e.target.closest('.spimari'))return;var o=Date.now();t.push(o);while(o-t[0]>3500)t.shift();if(t.length<7)return;t=[];
+var v=document.createElement('div');v.style.cssText='position:fixed;inset:0;z-index:99999;display:flex;align-items:center;justify-content:center;background:rgba(0,0,0,.6);font-family:system-ui,sans-serif';
+var c=document.createElement('div');c.style.cssText='background:#16201c;color:#f4f4ee;border-radius:18px;padding:28px 34px;text-align:center;font-size:15px;max-width:84vw';c.textContent='Ideato da';
+var b=document.createElement('div');b.style.cssText='font-size:26px;font-weight:700;margin-top:8px';b.textContent=nome;c.appendChild(b);v.appendChild(c);v.addEventListener('click',function(x){x.stopPropagation();v.remove()});document.body.appendChild(v)},true)})();</script>
 <div id="load"><h1>Spacetrip</h1><div id="load-msg">Avvio…</div></div>
 <script src="js/nacl-fast.min.js"></script>
 <script type="module" src="js/main.js"></script>
